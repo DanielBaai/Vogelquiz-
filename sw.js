@@ -1,4 +1,4 @@
-const CACHE_NAAM = 'vogelquiz-v8';
+const CACHE_NAAM = 'vogelquiz-v9';
 
 const BASIS_BESTANDEN = [
   './',
