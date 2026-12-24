@@ -1,4 +1,6 @@
 const STORAGE_KEY = 'vogelquiz_voortgang_v1';
+const PUNTEN_KEY = 'vogelquiz_punten';
+const BEHEERST_KEY = 'vogelquiz_beheerst';
 
 // Snellere intervallen in milliseconden (Level 1 t/m 7)
 const INTERVALLEN = {
@@ -9,6 +11,17 @@ const INTERVALLEN = {
   5: 7 * 24 * 60 * 60 * 1000,    // 1 week
   6: 14 * 24 * 60 * 60 * 1000,   // 2 weken
   7: 30 * 24 * 60 * 60 * 1000    // 1 maand
+};
+
+// Punten per behaald level (pas aan naar smaak)
+const PUNTEN_PER_LEVEL = {
+  1: 5,
+  2: 10,
+  3: 15,
+  4: 25,
+  5: 40,
+  6: 60,
+  7: 100
 };
 
 const MAX_LEVEL = 7;
@@ -25,6 +38,16 @@ function laadVoortgang() {
 // Voortgang opslaan
 function slaVoortgangOp(data) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// Totaal punten ophalen uit localStorage
+function getTotaalPunten() {
+  return Number(localStorage.getItem(PUNTEN_KEY) || 0);
+}
+
+// Tel hoeveel vogels in de opgeslagen voortgang op MAX_LEVEL (7) staan
+function telBeheerst(data) {
+  return Object.values(data).filter(info => info && info.level >= MAX_LEVEL).length;
 }
 
 // Lijst met vogels die nog geleerd moeten worden (nieuw of teruggestuurd naar leren)
@@ -52,12 +75,16 @@ function registreerAntwoord(vogelNaam, isGoed) {
 
   const info = data[vogelNaam];
   const nu = Date.now();
+  let verdiendePunten = 0;
 
   if (isGoed) {
     info.goed++;
     info.foutOpLvl1 = 0;
     info.level = Math.min(info.level + 1, MAX_LEVEL);
     info.volgende = nu + INTERVALLEN[info.level];
+
+    // Punten op basis van het nieuwe level toekennen
+    verdiendePunten = PUNTEN_PER_LEVEL[info.level] || 0;
   } else {
     info.fout++;
     if (info.level === 1) {
@@ -80,6 +107,18 @@ function registreerAntwoord(vogelNaam, isGoed) {
   }
 
   slaVoortgangOp(data);
+
+  // Punten & aantal beheerst opslaan in localStorage
+  const totaalPunten = getTotaalPunten() + verdiendePunten;
+  const aantalBeheerst = telBeheerst(data);
+  localStorage.setItem(PUNTEN_KEY, totaalPunten);
+  localStorage.setItem(BEHEERST_KEY, aantalBeheerst);
+
+  // Direct naar Supabase sturen (als ranglijst.js op de pagina is geladen)
+  if (typeof syncScoreNaarSupabase === 'function') {
+    syncScoreNaarSupabase(totaalPunten, aantalBeheerst);
+  }
+
   return info;
 }
 
@@ -114,6 +153,7 @@ function getStatistieken(vogelsLijst) {
     perLevel,
     totaalGoed,
     totaalFout,
-    percentage
+    percentage,
+    totaalPunten: getTotaalPunten()
   };
 }

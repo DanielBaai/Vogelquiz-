@@ -9,12 +9,12 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "afbeeldingen/Vink.jpg",
+      "src": "afbeeldingen/Roerdomp.JPG",
       "sizes": "192x192",
       "type": "image/jpeg"
     },
     {
-      "src": "afbeeldingen/Vink.jpg",
+      "src": "afbeeldingen/Roerdomp.JPG",
       "sizes": "512x512",
       "type": "image/jpeg"
     }

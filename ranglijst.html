@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranglijst – Vogelquiz</title>
+  <link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; background: #f4f7f5; color: #1f2933; }
+    h1 { text-align: center; margin-bottom: 12px; }
+    .kaart { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .naam-rij { display: flex; gap: 8px; }
+    input[type="text"] { flex: 1; padding: 10px; border: 1px solid #cbd2d9; border-radius: 8px; font-size: 16px; }
+    button { padding: 10px 14px; border: none; border-radius: 8px; background: #2f855a; color: #fff; font-weight: 600; cursor: pointer; }
+    button.tab { flex: 1; background: #e2e8f0; color: #1f2933; }
+    button.tab.actief { background: #2f855a; color: #fff; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #edf2f7; }
+    th { font-size: 13px; color: #64748b; }
+    .plek { width: 32px; font-weight: 700; }
+    .terug { display: inline-block; margin-bottom: 10px; color: #2f855a; text-decoration: none; font-weight: 600; }
+    #melding { font-size: 13px; color: #2f855a; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="terug">← Terug naar start</a>
+  <h1>🏆 Ranglijst</h1>
+
+  <div class="kaart" id="naamKaart">
+    <div style="font-size:14px; margin-bottom:6px;"><strong>Jouw naam voor de ranglijst:</strong></div>
+    <div class="naam-rij">
+      <input type="text" id="spelerNaam" placeholder="Bijv. Daniel" maxlength="25" />
+      <button id="opslaanBtn">Opslaan</button>
+    </div>
+    <div id="melding"></div>
+  </div>
+
+  <div class="kaart">
+    <div class="tabs">
+      <button class="tab actief" id="tabPunten">Meeste punten</button>
+      <button class="tab" id="tabBeheerst">Meeste soorten</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="plek">#</th>
+          <th>Naam</th>
+          <th id="kolomScore">Punten</th>
+        </tr>
+      </thead>
+      <tbody id="ranglijstBody">
+        <tr><td colspan="3">Laden...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script src="ranglijst.js"></script>
+  <script>
+    const naamKaart = document.getElementById("naamKaart");
+    const inputNaam = document.getElementById("spelerNaam");
+    const melding = document.getElementById("melding");
+    const tbody = document.getElementById("ranglijstBody");
+    const tabPunten = document.getElementById("tabPunten");
+    const tabBeheerst = document.getElementById("tabBeheerst");
+    const kolomScore = document.getElementById("kolomScore");
+
+    let huidigeLijst = "punten";
+    const bestaandeNaam = getSpelerNaam();
+    inputNaam.value = bestaandeNaam;
+
+    // Verberg het invulvenster als de naam al is ingesteld
+    if (bestaandeNaam) {
+      naamKaart.style.display = "none";
+    }
+
+    async function laadTabel() {
+      tbody.innerHTML = '<tr><td colspan="3">Laden...</td></tr>';
+      const rijen = await haalRanglijstOp(huidigeLijst);
+      if (!rijen.length) {
+        tbody.innerHTML = '<tr><td colspan="3">Nog geen scores opgeslagen.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rijen.map((rij, i) => `
+        <tr>
+          <td class="plek">${i + 1}</td>
+          <td>${rij.naam}</td>
+          <td><strong>${huidigeLijst === "punten" ? rij.punten : rij.beheerst}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("opslaanBtn").addEventListener("click", async () => {
+      const naam = setSpelerNaam(inputNaam.value);
+      if (!naam) return;
+      naamKaart.style.display = "none";
+      // Zet je naam meteen in de lijst als je nog niet in Supabase staat
+      const punten = Number(localStorage.getItem("vogelquiz_punten") || 0);
+      const beheerst = Number(localStorage.getItem("vogelquiz_beheerst") || 0);
+      await syncScoreNaarSupabase(punten, beheerst);
+      laadTabel();
+    });
+
+    tabPunten.addEventListener("click", () => {
+      huidigeLijst = "punten";
+      kolomScore.textContent = "Punten";
+      tabPunten.classList.add("actief");
+      tabBeheerst.classList.remove("actief");
+      laadTabel();
+    });
+
+    tabBeheerst.addEventListener("click", () => {
+      huidigeLijst = "beheerst";
+      kolomScore.textContent = "Beheerste soorten";
+      tabBeheerst.classList.add("actief");
+      tabPunten.classList.remove("actief");
+      laadTabel();
+    });
+
+    laadTabel();
+  </script>
+</body>
+</html>

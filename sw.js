@@ -1,4 +1,4 @@
-const CACHE_NAAM = 'vogelquiz-v1';
+const CACHE_NAAM = 'vogelquiz-v2';
 
 const BASIS_BESTANDEN = [
   './',
@@ -6,10 +6,13 @@ const BASIS_BESTANDEN = [
   'quiz.html',
   'oefen.html',
   'statistieken.html',
+  'ranglijst.html',
+  'ranglijst.js',
   'vogels.js',
   'voortgang.js',
   'manifest.json',
   'afbeeldingen/Vink.jpg',
+  'afbeeldingen/Roerdomp.JPG',
   'afbeeldingen/Goed.jpeg',
   'afbeeldingen/Fout1.png'
 ];
@@ -22,7 +25,7 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 
-// Activeren: oude caches opruimen als je ooit het versienummer ophoogt (v2, v3, ...)
+// Activeren: oude caches opruimen
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(namen =>
@@ -32,8 +35,12 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Ophalen: eerst uit cache, anders van internet (en direct cachen voor de volgende keer!)
+// Ophalen: eerst uit cache, anders van internet (maar sla Supabase & POST-verzoeken over!)
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || event.request.url.includes('supabase.co')) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;
