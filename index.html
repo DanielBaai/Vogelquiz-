@@ -4,7 +4,6 @@
   <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
   <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#339933" />
-<link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Vogelquiz broedvogels</title>
@@ -177,6 +176,53 @@ p {
 
 .sub-menu[open] summary::after {
   content: "▴";
+}
+/* Mobiele layout */
+@media (max-width: 600px) {
+  body {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    margin-top: 64px; /* ruimte voor de hamburgermenu-knop rechtsboven */
+    line-height: 1.25;
+  }
+
+  p {
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+  }
+
+  .container {
+    margin-top: 16px;
+    gap: 1.2rem;
+  }
+
+  .intro-image {
+    max-width: 260px; /* foto iets compacter op mobiel */
+  }
+
+  .menu-knoppen {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .menu-knoppen button {
+    width: 100%;
+    font-size: 0.95rem;
+    padding: 0.85rem 1.2rem;
+  }
+
+  .hamburger-menu {
+    top: 12px;
+    right: 12px;
+  }
+
+  .hamburger-knop {
+    font-size: 1.3rem;
+    padding: 4px 10px;
+  }
 }
   </style>
 </head>
