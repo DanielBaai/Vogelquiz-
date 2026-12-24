@@ -1,0 +1,22 @@
+{
+  "name": "Nederlandse Broedvogelquiz",
+  "short_name": "Vogelquiz",
+  "description": "Leer en herhaal Nederlandse broedvogelgeluiden.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#a9de9b",
+  "theme_color": "#339933",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "afbeeldingen/Vink.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "afbeeldingen/Vink.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

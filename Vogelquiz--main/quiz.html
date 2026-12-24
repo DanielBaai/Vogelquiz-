@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#339933" />
+<link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vogelquiz</title>
+  <style>
+    body {
+      background-color: rgb(169, 222, 155);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+      transition: background-color 0.25s;
+    }
+    body.goed { background-color: rgb(149, 217, 217); }
+    body.fout { background-color: rgb(225, 99, 99); }
+    body.overzicht { background-color: #f0f8ff; }
+
+    .score-display {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      font-size: 1rem;
+      font-weight: bold;
+      background: rgba(255,255,255,0.85);
+      padding: 8px 14px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+    .terug-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: rgba(255,255,255,0.85);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+    .box {
+      text-align: center;
+      width: 100%;
+      max-width: 550px;
+      padding: 20px;
+    }
+    .box-card {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    audio { margin: 20px 0; width: 100%; max-width: 400px; }
+    .knop-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 10px;
+    }
+    @media (max-width: 480px) { .knop-container { grid-template-columns: 1fr; } }
+    button {
+      padding: 1rem;
+      border: 2px solid #333;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      background-color: rgb(165, 245, 248);
+      transition: background-color 0.2s;
+    }
+    button:hover { background-color: rgb(130, 230, 235); }
+    .actie-knop {
+      background-color: #339933;
+      color: white;
+      border: none;
+      padding: 0.9rem 1.8rem;
+      font-size: 1.1rem;
+      margin: 8px;
+    }
+    .actie-knop:hover { background-color: #2a7a2a; }
+    .feedback-img {
+      max-width: 280px;
+      width: 100%;
+      border-radius: 12px;
+      margin: 15px auto;
+      display: block;
+    }
+    .hidden { display: none; }
+    .tekst-goed { color: green; font-weight: bold; }
+    .tekst-fout { color: red; font-weight: bold; }
+    .srs-info {
+      font-size: 0.95rem;
+      background: rgba(255,255,255,0.75);
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .toets-hint {
+      font-size: 0.85rem;
+      color: rgba(0, 0, 0, 0.65);
+      margin-top: 6px;
+    }
+    kbd {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    }
+    @media (max-width: 600px) {
+      .toets-hint, kbd, .knop-toets { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="terug-link">← Home <kbd>Esc</kbd></a>
+  <div id="scoreDisplay" class="score-display">Score: 0 / 20</div>
+
+  <!-- Scherm 1: Vraag -->
+  <div id="vraagScherm" class="box">
+    <h1 id="vraagTitel">Vraag 1</h1>
+    <p>Welke vogel is dit? Luister naar het geluid:</p>
+    <audio controls id="audioPlayer"></audio>
+    <div class="knop-container" id="antwoordKnoppen"></div>
+  </div>
+
+  <!-- Scherm 2: Feedback -->
+  <div id="feedbackScherm" class="box hidden">
+    <h1 id="feedbackTitel"></h1>
+    <p id="feedbackTekst" style="font-size: 1.2rem;"></p>
+    <div id="srsInfo" class="srs-info hidden"></div>
+    <img id="feedbackImg" class="feedback-img" alt="Feedback afbeelding" />
+    <button class="actie-knop" id="volgendeKnop" onclick="volgendeVraag()">Volgende vraag →</button>
+    <p class="toets-hint">(<kbd>Spatie</kbd> of <kbd>Enter</kbd>)</p>
+  </div>
+
+  <!-- Scherm 3: Eindscore -->
+  <div id="eindScherm" class="box box-card hidden">
+    <h1 id="eindTitel">Je hebt de quiz voltooid!</h1>
+    <p id="eindScoreTekst" style="font-size: 1.3rem; font-weight: bold;"></p>
+    <p id="eindBoodschap"></p>
+    <button class="actie-knop" onclick="toonOverzicht()">Overzicht bekijken</button>
+    <button class="actie-knop" id="opnieuwKnop" onclick="startNieuweQuiz()">Opnieuw spelen</button>
+    <button class="actie-knop" onclick="location.href='index.html'">Terug naar home</button>
+  </div>
+
+  <!-- Scherm 4: Overzicht -->
+  <div id="overzichtScherm" class="box box-card hidden">
+    <h2 id="overzichtTitel">Vraag 1</h2>
+    <audio controls id="overzichtAudio"></audio>
+    <div id="overzichtAntwoord" style="margin: 15px 0; font-size: 1.1rem;"></div>
+    <div>
+      <button onclick="veranderOverzicht(-1)">← Vorige</button>
+      <button onclick="veranderOverzicht(1)">Volgende →</button>
+    </div>
+    <div style="margin-top: 20px;">
+      <button class="actie-knop" onclick="location.href='index.html'">Terug naar home</button>
+      <button class="actie-knop" onclick="startNieuweQuiz()">Nog een ronde</button>
+    </div>
+  </div>
+
+  <script src="vogels.js"></script>
+  <script src="voortgang.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const modus = params.get('modus') || 'alle'; // 'leren', 'herhalen', 'sovon', 'alle'
+    const isSRS = (modus === 'leren' || modus === 'herhalen');
+    const beschikbareVogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
+
+    const LEVEL_TEKST = {
+      1: 'over 4 uur',
+      2: 'over 12 uur',
+      3: 'over 1 dag',
+      4: 'over 3 dagen',
+      5: 'over 1 week',
+      6: 'over 2 weken',
+      7: 'over 1 maand (Beheerst!)'
+    };
+
+    let wachtrij = [];
+    let antwoordenLog = [];
+    let huidigeIndex = 0;
+    let totaalStart = 0;
+    let score = 0;
+    let overzichtIndex = 0;
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function zetScherm(naam) {
+      ['vraagScherm', 'feedbackScherm', 'eindScherm', 'overzichtScherm'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== naam);
+      });
+      document.body.className = '';
+    }
+
+    function startNieuweQuiz() {
+      if (modus === 'leren') {
+        wachtrij = getTeLeren(ALLE_VOGELS).slice(0, 10);
+        if (wachtrij.length === 0) {
+          alert('Alle vogels zijn al geleerd! Goed bezig 🎉');
+          window.location.href = 'index.html';
+          return;
+        }
+      } else if (modus === 'herhalen') {
+        wachtrij = getTeHerhalen(ALLE_VOGELS).slice(0, 20);
+        if (wachtrij.length === 0) {
+          alert('Er staan momenteel geen vogels klaar om te herhalen!');
+          window.location.href = 'index.html';
+          return;
+        }
+      } else {
+        wachtrij = shuffle(beschikbareVogels).slice(0, Math.min(20, beschikbareVogels.length));
+      }
+
+      totaalStart = wachtrij.length;
+      antwoordenLog = [];
+      huidigeIndex = 0;
+      score = 0;
+      updateScore();
+      toonVraag();
+    }
+
+    function updateScore() {
+      if (isSRS) {
+        document.getElementById('scoreDisplay').textContent = `Nog ${wachtrij.length} te gaan`;
+      } else {
+        const percentage = huidigeIndex === 0 ? 0 : Math.round((score / huidigeIndex) * 100);
+        document.getElementById('scoreDisplay').textContent = `Score: ${score}/${huidigeIndex} (${percentage}%)`;
+      }
+    }
+
+    function toonVraag() {
+      zetScherm('vraagScherm');
+      const vogel = wachtrij[0];
+
+      if (modus === 'leren') {
+        document.getElementById('vraagTitel').textContent = `Leren (${totaalStart - wachtrij.length + 1} / ${totaalStart})`;
+      } else if (modus === 'herhalen') {
+        document.getElementById('vraagTitel').textContent = `Herhalen (${totaalStart - wachtrij.length + 1} / ${totaalStart})`;
+      } else {
+        document.getElementById('vraagTitel').textContent = `Vraag ${huidigeIndex + 1} van ${totaalStart}`;
+      }
+
+      const audio = document.getElementById('audioPlayer');
+      audio.src = vogel.bestand;
+      audio.load();
+
+      const fouteOpties = shuffle(beschikbareVogels.filter(v => v.naam !== vogel.naam)).slice(0, 3);
+      const opties = shuffle([vogel.naam, ...fouteOpties.map(v => v.naam)]);
+
+      const container = document.getElementById('antwoordKnoppen');
+      container.innerHTML = '';
+      opties.forEach((optie, index) => {
+        const btn = document.createElement('button');
+        btn.textContent = `${index + 1}. ${optie}`;
+        btn.onclick = () => controleer(optie, vogel);
+        container.appendChild(btn);
+      });
+    }
+
+    function controleer(gekozen, vogel) {
+      document.getElementById('audioPlayer').pause();
+      const isGoed = gekozen === vogel.naam;
+      if (isGoed) score++;
+      const gekozenVogel = beschikbareVogels.find(v => v.naam === gekozen);
+
+      antwoordenLog.push({
+        vraagNummer: huidigeIndex + 1,
+        audio: vogel.bestand,
+        juisteAntwoord: vogel.naam,
+        gekozenAntwoord: gekozen,
+        gekozenAudio: gekozenVogel ? gekozenVogel.bestand : ''
+      });
+      huidigeIndex++;
+
+      const srsInfoEl = document.getElementById('srsInfo');
+      if (isSRS) {
+        const huidige = wachtrij.shift();
+        const resultaat = registreerAntwoord(vogel.naam, isGoed);
+
+        if (!isGoed) {
+          // Fout in Leren of Herhalen -> achteraan de wachtrij terugzetten!
+          wachtrij.push(huidige);
+        }
+
+        srsInfoEl.classList.remove('hidden');
+        if (isGoed) {
+          srsInfoEl.textContent = `Level ${resultaat.level} — herhalen ${LEVEL_TEKST[resultaat.level]}`;
+        } else if (resultaat.level === 0 && modus === 'herhalen') {
+          srsInfoEl.textContent = '2× fout op Level 1 → teruggezet naar Leren (komt zo nog een keer)';
+        } else if (resultaat.level === 0) {
+          srsInfoEl.textContent = 'Komt later in deze ronde nog een keer terug!';
+        } else {
+          srsInfoEl.textContent = `Level ${resultaat.level} — komt zo nog een keer terug!`;
+        }
+      } else {
+        wachtrij.shift();
+        srsInfoEl.classList.add('hidden');
+      }
+
+      updateScore();
+
+      zetScherm('feedbackScherm');
+      document.body.className = isGoed ? 'goed' : 'fout';
+      document.getElementById('feedbackTitel').textContent = isGoed ? 'Goed beantwoord!' : 'Helaas, niet goed.';
+      document.getElementById('feedbackTekst').innerHTML = isGoed
+        ? `Dit was inderdaad de <strong>${vogel.naam}</strong>.`
+        : `Jouw antwoord: <strong>${gekozen}</strong><br>Juiste antwoord: <strong>${vogel.naam}</strong>`;
+      document.getElementById('feedbackImg').src = isGoed ? 'afbeeldingen/Goed.jpeg' : 'afbeeldingen/Fout1.png';
+      document.getElementById('volgendeKnop').textContent = wachtrij.length === 0 ? 'Afronden →' : 'Volgende vraag →';
+    }
+
+    function volgendeVraag() {
+      if (wachtrij.length === 0) {
+        toonEind();
+      } else {
+        toonVraag();
+      }
+    }
+
+    function toonEind() {
+      zetScherm('eindScherm');
+      document.body.className = 'overzicht';
+
+      if (modus === 'leren') {
+        document.getElementById('eindTitel').textContent = 'Batch geleerd! 🎉';
+        document.getElementById('eindScoreTekst').textContent = `Je hebt alle ${totaalStart} vogels goed beantwoord!`;
+        document.getElementById('eindBoodschap').textContent = 'Ze komen over 4 uur voor het eerst terug bij Herhalen.';
+        document.getElementById('opnieuwKnop').textContent = 'Volgende 10 leren';
+      } else if (modus === 'herhalen') {
+        document.getElementById('eindTitel').textContent = 'Herhaling klaar! 🎉';
+        document.getElementById('eindScoreTekst').textContent = `Alle ${totaalStart} herhalingen afgerond!`;
+        document.getElementById('eindBoodschap').textContent = 'Goed bezig met onderhouden van je kennis.';
+        document.getElementById('opnieuwKnop').textContent = 'Verder herhalen';
+      } else {
+        document.getElementById('eindTitel').textContent = 'Je hebt de quiz voltooid!';
+        document.getElementById('eindScoreTekst').textContent = `Je score is: ${score} van de ${totaalStart}`;
+        let boodschap = 'Dat ging niet helemaal goed... Probeer het nog eens! 😊';
+        if (score === totaalStart) boodschap = 'Geweldig gedaan! 🎉';
+        else if (score >= totaalStart / 2) boodschap = 'Goed bezig! Nog een beetje oefenen 💪';
+        document.getElementById('eindBoodschap').textContent = boodschap;
+        document.getElementById('opnieuwKnop').textContent = 'Opnieuw spelen';
+      }
+    }
+
+    function toonOverzicht() {
+      overzichtIndex = 0;
+      zetScherm('overzichtScherm');
+      document.body.className = 'overzicht';
+      renderOverzicht();
+    }
+
+    function renderOverzicht() {
+      const item = antwoordenLog[overzichtIndex];
+      document.getElementById('overzichtTitel').textContent = `Antwoord ${overzichtIndex + 1} van ${antwoordenLog.length}`;
+      document.getElementById('overzichtAudio').src = item.audio;
+
+      const isGoed = item.gekozenAntwoord === item.juisteAntwoord;
+      const antwoordEl = document.getElementById('overzichtAntwoord');
+
+      if (isGoed) {
+        antwoordEl.innerHTML = `<p class="tekst-goed">✅ Juiste antwoord: ${item.juisteAntwoord}</p>`;
+      } else {
+        antwoordEl.innerHTML = `
+          <p class="tekst-goed">✅ Juiste antwoord: ${item.juisteAntwoord}</p>
+          <p class="tekst-fout">❌ Jouw antwoord: ${item.gekozenAntwoord}</p>
+          <p style="font-size: 0.9rem; margin-bottom: 4px;">Zo klinkt de ${item.gekozenAntwoord}:</p>
+          <audio controls src="${item.gekozenAudio}" style="max-width: 320px; width: 100%; margin: 4px 0 12px;"></audio>
+        `;
+      }
+    }
+
+    function veranderOverzicht(stap) {
+      const nieuw = overzichtIndex + stap;
+      if (nieuw >= 0 && nieuw < antwoordenLog.length) {
+        overzichtIndex = nieuw;
+        renderOverzicht();
+      }
+    }
+
+    document.addEventListener('keydown', function(event) {
+      // Escape: altijd terug naar de homepagina
+      if (event.code === 'Escape') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      const vraagScherm = document.getElementById('vraagScherm');
+      const feedbackScherm = document.getElementById('feedbackScherm');
+
+      // 1. Als het feedbackscherm open staat: Enter of Spatie = volgende vraag
+      if (!feedbackScherm.classList.contains('hidden')) {
+        if (event.code === 'Enter' || event.code === 'Space') {
+          event.preventDefault();
+          volgendeVraag();
+        }
+        return;
+      }
+
+      // 2. Als het vraagscherm NIET open staat, niks doen
+      if (vraagScherm.classList.contains('hidden')) return;
+
+      // Spatiebalk: afspelen / pauzeren
+      if (event.code === 'Space') {
+        event.preventDefault();
+        const audio = document.getElementById('audioPlayer');
+        if (audio.paused) {
+          audio.play();
+        } else {
+          audio.pause();
+        }
+        return;
+      }
+
+      // Toetsen 1, 2, 3, 4: antwoord kiezen
+      const index = ['1', '2', '3', '4'].indexOf(event.key);
+      if (index !== -1) {
+        event.preventDefault();
+        const knoppen = document.querySelectorAll('#antwoordKnoppen button');
+        if (knoppen[index]) {
+          knoppen[index].click();
+        }
+      }
+    });
+
+    document.getElementById('audioPlayer').addEventListener('play', function() {
+      this.blur();
+    });
+
+    startNieuweQuiz();
+  </script>
+</body>
+</html>

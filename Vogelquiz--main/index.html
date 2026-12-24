@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#339933" />
+<link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vogelquiz broedvogels</title>
+  <style>
+body {
+  background-color: rgb(169, 222, 155);
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center; 
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+h1 {
+  text-align: center;
+  margin-top: 4vh;
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+}
+
+p {
+  text-align: center;
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  margin-top: 6vh;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.intro-image {
+  border-radius: 1em;
+  max-width: 520px;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.menu-knoppen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.menu-knoppen button {
+  background-color: #339933;
+  color: white;
+  padding: 0.95rem 1.4rem;
+  border: none;
+  font-size: 1.05rem;
+  border-radius: 0.8em;
+  cursor: pointer;
+  width: 280px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.menu-knoppen button:hover:not(:disabled) {
+  background-color: #297a29;
+  transform: translateY(-1px);
+}
+
+.menu-knoppen button:disabled {
+  background-color: #7ea87e;
+  cursor: default;
+  opacity: 0.85;
+}
+
+.menu-knoppen button.secundair {
+  background-color: #2b7a78;
+  justify-content: center;
+}
+
+.menu-knoppen button.secundair:hover {
+  background-color: #21615f;
+}
+
+.teller-badge {
+  background-color: rgba(255, 255, 255, 0.25);
+  color: white;
+  font-weight: bold;
+  font-size: 0.95rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.hamburger-menu {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+}
+
+.hamburger-knop {
+  background-color: white;
+  border: 2px solid #2f4f2f;
+  border-radius: 8px;
+  font-size: 1.6rem;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.menu-inhoud {
+  display: none;
+  background-color: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  margin-top: 8px;
+  min-width: 210px;
+  overflow: hidden;
+  position: absolute;
+  right: 0;
+}
+
+.menu-inhoud a {
+  padding: 12px 16px;
+  text-decoration: none;
+  color: #222;
+  font-size: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+.menu-inhoud a:hover {
+  background-color: #f0f8ff;
+}
+
+.menu-inhoud.open {
+  display: flex;
+  flex-direction: column;
+}
+
+.sub-menu summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  color: #222;
+  font-size: 1rem;
+  border-bottom: 1px solid #eee;
+  list-style: none;
+}
+
+.sub-menu summary:hover {
+  background-color: #f0f8ff;
+}
+
+.sub-menu a {
+  display: block;
+  padding: 10px 16px 10px 32px;
+  font-size: 0.95rem;
+  background-color: #f9f9f9;
+}
+
+.sub-menu summary::after {
+  content: "▾";
+  float: right;
+  font-size: 1.2rem;
+  color: #555;
+}
+
+.sub-menu[open] summary::after {
+  content: "▴";
+}
+  </style>
+</head>
+<body>
+  <div class="hamburger-menu">
+    <button class="hamburger-knop" onclick="toggleMenu()" aria-label="Menu">☰</button>
+    <div id="zijMenu" class="menu-inhoud">
+      <a href="statistieken.html">📊 Statistieken</a>
+      <a href="oefen.html?modus=alle">📚 Alle vogels oefenen</a>
+
+      <details class="sub-menu">
+        <summary>🎯 Sovon</summary>
+        <a href="quiz.html?modus=sovon">Sovon quiz</a>
+        <a href="oefen.html?modus=sovon">Sovon oefenen</a>
+      </details>
+    </div>
+  </div>
+
+  <h1>Welkom bij de Nederlandse broedvogelgeluidenquiz!</h1>
+  <p>De quiz waar iedereen op heeft gewacht.</p>
+
+  <div class="container">
+    <img src="afbeeldingen/Vink.jpg" alt="Afbeelding van een broedvogel" class="intro-image" />
+
+    <div class="menu-knoppen">
+      <button id="knopLeren" onclick="location.href='quiz.html?modus=leren'">
+        <span>🌱 Leren</span>
+        <span id="tellerLeren" class="teller-badge">0</span>
+      </button>
+
+      <button id="knopHerhalen" onclick="location.href='quiz.html?modus=herhalen'">
+        <span>🔁 Herhalen</span>
+        <span id="tellerHerhalen" class="teller-badge">0</span>
+      </button>
+
+      <button class="secundair" onclick="location.href='quiz.html?modus=alle'">
+        🐦 Vrije quiz
+      </button>
+    </div>
+  </div>
+
+  <script src="vogels.js"></script>
+  <script src="voortgang.js"></script>
+  <script>
+    function toggleMenu() {
+      document.getElementById('zijMenu').classList.toggle('open');
+    }
+
+    window.addEventListener('click', function(event) {
+      const menu = document.querySelector('.hamburger-menu');
+      const zijMenu = document.getElementById('zijMenu');
+      if (!menu.contains(event.target)) {
+        zijMenu.classList.remove('open');
+      }
+    });
+
+    function updateTellers() {
+      const teLeren = getTeLeren(ALLE_VOGELS).length;
+      const teHerhalen = getTeHerhalen(ALLE_VOGELS).length;
+
+      document.getElementById('tellerLeren').textContent = teLeren;
+      document.getElementById('tellerHerhalen').textContent = teHerhalen;
+
+      document.getElementById('knopLeren').disabled = (teLeren === 0);
+      document.getElementById('knopHerhalen').disabled = (teHerhalen === 0);
+    }
+
+    // Direct bij laden updaten en daarna elke minuut
+    updateTellers();
+    setInterval(updateTellers, 60000);
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>

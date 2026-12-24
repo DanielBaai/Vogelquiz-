@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#339933" />
+<link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Statistieken - Vogelquiz</title>
+  <style>
+    body {
+      background-color: rgb(169, 222, 155);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .header {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .terug-link {
+      background: white;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    kbd {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    }
+    @media (max-width: 600px) { kbd { display: none; } }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .tegels {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px;
+    }
+    .tegel {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .tegel .getal {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #2b7a78;
+      margin-bottom: 4px;
+    }
+    .tegel .label {
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .kaart {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .kaart h2 {
+      margin: 0 0 15px 0;
+      font-size: 1.25rem;
+      color: #222;
+    }
+
+    .level-rij {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+    .level-label {
+      width: 130px;
+      flex-shrink: 0;
+    }
+    .balk-achtergrond {
+      flex-grow: 1;
+      background: #e6efe4;
+      border-radius: 999px;
+      height: 16px;
+      overflow: hidden;
+    }
+    .balk-vulling {
+      height: 100%;
+      background: #339933;
+      border-radius: 999px;
+      transition: width 0.3s;
+    }
+    .level-aantal {
+      width: 35px;
+      text-align: right;
+      font-weight: bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid #eee;
+    }
+    th { color: #555; font-weight: bold; }
+    .fout-badge { color: #c0392b; font-weight: bold; }
+    .goed-badge { color: #27ae60; font-weight: bold; }
+
+    .reset-knop {
+      background: #d9534f;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      align-self: flex-start;
+    }
+    .reset-knop:hover { background: #b52b27; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="index.html" class="terug-link">← Home <kbd>Esc</kbd></a>
+    <h1 style="margin: 0; font-size: 1.6rem;">📊 Statistieken</h1>
+  </div>
+
+  <div class="container">
+    <!-- Bovenste overzichtstegels -->
+    <div class="tegels">
+      <div class="tegel">
+        <div class="getal" id="statTeLeren">0</div>
+        <div class="label">Nog te leren</div>
+      </div>
+      <div class="tegel">
+        <div class="getal" id="statTeHerhalen">0</div>
+        <div class="label">Klaar om te herhalen</div>
+      </div>
+      <div class="tegel">
+        <div class="getal" id="statBeheerst">0</div>
+        <div class="label">Beheerst (Lvl 7)</div>
+      </div>
+      <div class="tegel">
+        <div class="getal" id="statPercentage">0%</div>
+        <div class="label" id="statTotaalAntwoorden">0 antwoorden</div>
+      </div>
+    </div>
+
+    <!-- Verdeling per level -->
+    <div class="kaart">
+      <h2>Verdeling per level</h2>
+      <div id="levelBalken"></div>
+    </div>
+
+    <!-- Lastigste vogels -->
+    <div class="kaart">
+      <h2>Meest fout beantwoorde vogels</h2>
+      <div id="lastigeVogels"></div>
+    </div>
+
+    <button class="reset-knop" onclick="resetVoortgang()">🗑️ Alle voortgang wissen</button>
+  </div>
+
+  <script src="vogels.js"></script>
+  <script src="voortgang.js"></script>
+  <script>
+    const LEVEL_NAMEN = {
+      0: 'Nieuw / Leren',
+      1: 'Level 1 (4 uur)',
+      2: 'Level 2 (12 uur)',
+      3: 'Level 3 (1 dag)',
+      4: 'Level 4 (3 dagen)',
+      5: 'Level 5 (1 week)',
+      6: 'Level 6 (2 weken)',
+      7: 'Level 7 (Beheerst)'
+    };
+
+    function renderStatistieken() {
+      const stats = getStatistieken(ALLE_VOGELS);
+      const data = laadVoortgang();
+
+      document.getElementById('statTeLeren').textContent = stats.teLeren;
+      document.getElementById('statTeHerhalen').textContent = stats.teHerhalen;
+      document.getElementById('statBeheerst').textContent = stats.beheerst;
+      document.getElementById('statPercentage').textContent = `${stats.percentage}%`;
+      document.getElementById('statTotaalAntwoorden').textContent =
+        `${stats.totaalGoed} goed / ${stats.totaalFout} fout`;
+
+      // Level-balkjes
+      const balkenContainer = document.getElementById('levelBalken');
+      balkenContainer.innerHTML = '';
+      for (let lvl = 0; lvl <= 7; lvl++) {
+        const aantal = stats.perLevel[lvl] || 0;
+        const breedte = stats.totaalVogels > 0 ? Math.round((aantal / stats.totaalVogels) * 100) : 0;
+        balkenContainer.innerHTML += `
+          <div class="level-rij">
+            <span class="level-label">${LEVEL_NAMEN[lvl]}</span>
+            <div class="balk-achtergrond">
+              <div class="balk-vulling" style="width: ${breedte}%"></div>
+            </div>
+            <span class="level-aantal">${aantal}</span>
+          </div>
+        `;
+      }
+
+      // Lastigste vogels (gesorteerd op aantal fouten)
+      const metFouten = ALLE_VOGELS
+        .map(v => {
+          const info = data[v.naam];
+          return {
+            naam: v.naam,
+            goed: info ? (info.goed || 0) : 0,
+            fout: info ? (info.fout || 0) : 0,
+            level: info ? (info.level || 0) : 0
+          };
+        })
+        .filter(v => v.fout > 0)
+        .sort((a, b) => b.fout - a.fout)
+        .slice(0, 10);
+
+      const lastigContainer = document.getElementById('lastigeVogels');
+      if (metFouten.length === 0) {
+        lastigContainer.innerHTML = '<p style="color: #666; margin: 0;">Nog geen fouten gemaakt — lekker bezig!</p>';
+      } else {
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>Vogel</th>
+                <th>Level</th>
+                <th>Goed</th>
+                <th>Fout</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        metFouten.forEach(v => {
+          html += `
+            <tr>
+              <td>${v.naam}</td>
+              <td>Lvl ${v.level}</td>
+              <td class="goed-badge">${v.goed}</td>
+              <td class="fout-badge">${v.fout}</td>
+            </tr>
+          `;
+        });
+        html += '</tbody></table>';
+        lastigContainer.innerHTML = html;
+      }
+    }
+
+    function resetVoortgang() {
+      if (confirm('Weet je zeker dat je al je geleerde vogels en statistieken wilt wissen?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderStatistieken();
+      }
+    }
+
+    document.addEventListener('keydown', function(event) {
+      if (event.code === 'Escape') {
+        window.location.href = 'index.html';
+      }
+    });
+
+    renderStatistieken();
+  </script>
+</body>
+</html>

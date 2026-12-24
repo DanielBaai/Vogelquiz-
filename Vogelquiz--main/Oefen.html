@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#339933" />
+<link rel="apple-touch-icon" href="afbeeldingen/Vink.jpg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vogelgeluiden oefenen</title>
+  <style>
+    body {
+      background-color: rgb(169, 222, 155);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .header {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .terug-link {
+      background: white;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    input[type="text"] {
+      width: 100%;
+      max-width: 800px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 2px solid #2b7a78;
+      margin: 15px 0 20px 0;
+      box-sizing: border-box;
+    }
+    .lijst {
+      width: 100%;
+      max-width: 800px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 15px;
+    }
+    .vogel-kaart {
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .vogel-kaart h3 { margin: 0; font-size: 1.1rem; }
+    audio { width: 100%; height: 36px; }
+    .toets-hint {
+  font-size: 0.85rem;
+  color: rgba(0, 0, 0, 0.65);
+  margin-top: 6px;
+}
+
+kbd {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+    @media (max-width: 600px) {
+  .toets-hint, kbd, .knop-toets { display: none; }
+}
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="index.html" class="terug-link">← Home <kbd>Esc</kbd></a>
+    <h1 id="titel" style="margin: 0; font-size: 1.6rem;">Vogelgeluiden oefenen</h1>
+  </div>
+
+  <input type="text" id="zoekbalk" placeholder="Zoek een vogel (bijv. Merel, Tjiftjaf)..." />
+  <div id="vogelLijst" class="lijst"></div>
+
+  <script src="vogels.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const modus = params.get('modus') === 'alle' ? 'alle' : 'sovon';
+    const vogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
+
+    document.getElementById('titel').textContent =
+      modus === 'sovon' ? `Sovon vogels oefenen (${vogels.length})` : `Alle vogels oefenen (${vogels.length})`;
+
+    function render(filter = '') {
+      const container = document.getElementById('vogelLijst');
+      container.innerHTML = '';
+      const gefilterd = vogels.filter(v => v.naam.toLowerCase().includes(filter.toLowerCase()));
+
+      gefilterd.forEach(vogel => {
+        const kaart = document.createElement('div');
+        kaart.className = 'vogel-kaart';
+        kaart.innerHTML = `
+          <h3>${vogel.naam}</h3>
+          <audio controls preload="none" src="${vogel.bestand}"></audio>
+        `;
+        container.appendChild(kaart);
+      });
+    }
+
+    document.getElementById('zoekbalk').addEventListener('input', e => render(e.target.value));
+    document.addEventListener('keydown', function(event) {
+  if (event.code === 'Escape') {
+    window.location.href = 'index.html';
+  }
+});
+    render();
+  </script>
+</body>
+</html>
