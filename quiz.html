@@ -2,8 +2,8 @@
 <html lang="nl">
 <head>
   <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
-    <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#339933" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Vogelquiz</title>
@@ -134,6 +134,14 @@
     <p>Welke vogel is dit? Luister naar het geluid:</p>
     <audio controls id="audioPlayer"></audio>
     <div class="knop-container" id="antwoordKnoppen"></div>
+
+    <!-- Invulveld voor Overhoring -->
+    <div id="typContainer" class="hidden" style="margin-top: 15px;">
+      <input type="text" id="typAntwoord" placeholder="Typ de vogelnaam..." autocomplete="off"
+        style="padding: 12px; font-size: 1rem; width: 100%; max-width: 320px; border-radius: 10px; border: 2px solid #333; box-sizing: border-box;" />
+      <br>
+      <button class="actie-knop" id="controleerTypBtn" style="margin-top: 12px;">Controleren</button>
+    </div>
   </div>
 
   <!-- Scherm 2: Feedback -->
@@ -173,12 +181,13 @@
 
   <script src="vogels.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ranglijst.js"></script>
+  <script src="ranglijst.js"></script>
   <script src="voortgang.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
-    const modus = params.get('modus') || 'alle'; // 'leren', 'herhalen', 'sovon', 'alle'
+    const modus = params.get('modus') || 'alle'; // 'leren', 'herhalen', 'sovon', 'overhoring_makkelijk', 'overhoring_moeilijk', 'alle'
     const isSRS = (modus === 'leren' || modus === 'herhalen');
+    const isOverhoring = (modus === 'overhoring_makkelijk' || modus === 'overhoring_moeilijk');
     const beschikbareVogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
 
     const LEVEL_TEKST = {
@@ -200,6 +209,32 @@
 
     function shuffle(arr) {
       return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function normaliseer(tekst) {
+      return tekst.toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function levenshtein(a, b) {
+      const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+      for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+          matrix[i][j] = b[i - 1] === a[j - 1]
+            ? matrix[i - 1][j - 1]
+            : Math.min(matrix[i - 1][j - 1], matrix[i][j - 1], matrix[i - 1][j]) + 1;
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    function isBijnaGoed(gekozen, echt) {
+      const a = normaliseer(gekozen);
+      const b = normaliseer(echt);
+      if (!a) return false;
+      if (a === b) return true;
+      const maxFouten = b.length <= 5 ? 1 : 2;
+      return levenshtein(a, b) <= maxFouten;
     }
 
     function zetScherm(naam) {
@@ -224,6 +259,25 @@
           window.location.href = 'index.html';
           return;
         }
+      } else if (isOverhoring) {
+        const data = laadVoortgang();
+        const minLvl = modus === 'overhoring_makkelijk' ? 5 : 2;
+        const maxLvl = modus === 'overhoring_makkelijk' ? 7 : 4;
+        const gevraagdAantal = Math.max(1, Number(params.get('aantal')) || 20);
+
+        const pool = ALLE_VOGELS.filter(v => {
+          const info = data[v.naam];
+          const lvl = info ? info.level : 0;
+          return lvl >= minLvl && lvl <= maxLvl;
+        });
+
+        if (pool.length === 0) {
+          alert(`Je hebt nog geen vogels op level ${minLvl}–${maxLvl}!`);
+          window.location.href = 'overhoring.html';
+          return;
+        }
+
+        wachtrij = shuffle(pool).slice(0, Math.min(gevraagdAantal, pool.length));
       } else {
         wachtrij = shuffle(beschikbareVogels).slice(0, Math.min(20, beschikbareVogels.length));
       }
@@ -261,31 +315,68 @@
       audio.src = vogel.bestand;
       audio.load();
 
-      const fouteOpties = shuffle(beschikbareVogels.filter(v => v.naam !== vogel.naam)).slice(0, 3);
-      const opties = shuffle([vogel.naam, ...fouteOpties.map(v => v.naam)]);
-
       const container = document.getElementById('antwoordKnoppen');
-      container.innerHTML = '';
-      opties.forEach((optie, index) => {
-        const btn = document.createElement('button');
-        btn.textContent = `${index + 1}. ${optie}`;
-        btn.onclick = () => controleer(optie, vogel);
-        container.appendChild(btn);
-      });
+      const typContainer = document.getElementById('typContainer');
+
+      if (isOverhoring) {
+        container.classList.add('hidden');
+        typContainer.classList.remove('hidden');
+        const input = document.getElementById('typAntwoord');
+        input.value = '';
+        input.focus();
+
+        const stuurIn = () => {
+          const tekst = input.value.trim();
+          if (tekst) controleer(tekst, vogel);
+        };
+        document.getElementById('controleerTypBtn').onclick = stuurIn;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            stuurIn();
+          }
+        };
+      } else {
+        container.classList.remove('hidden');
+        typContainer.classList.add('hidden');
+
+        const andereVogels = beschikbareVogels.filter(v => v.naam !== vogel.naam);
+        const zelfdeGroep = vogel.groep
+          ? shuffle(andereVogels.filter(v => v.groep === vogel.groep))
+          : [];
+        const overige = shuffle(andereVogels.filter(v => !vogel.groep || v.groep !== vogel.groep));
+
+        const fouteOpties = Math.random() < 0.75
+          ? [...zelfdeGroep, ...overige].slice(0, 3)
+          : shuffle(andereVogels).slice(0, 3);
+
+        const opties = shuffle([vogel.naam, ...fouteOpties.map(v => v.naam)]);
+
+        container.innerHTML = '';
+        opties.forEach((optie, index) => {
+          const btn = document.createElement('button');
+          btn.textContent = `${index + 1}. ${optie}`;
+          btn.onclick = () => controleer(optie, vogel);
+          container.appendChild(btn);
+        });
+      }
     }
 
     function controleer(gekozen, vogel) {
       document.getElementById('audioPlayer').pause();
-      const isGoed = gekozen === vogel.naam;
+      const isGoed = isOverhoring ? isBijnaGoed(gekozen, vogel.naam) : (gekozen === vogel.naam);
+      const exactGoed = normaliseer(gekozen) === normaliseer(vogel.naam);
       if (isGoed) score++;
-      const gekozenVogel = beschikbareVogels.find(v => v.naam === gekozen);
+      const gekozenVogel = beschikbareVogels.find(v => normaliseer(v.naam) === normaliseer(gekozen));
 
       antwoordenLog.push({
         vraagNummer: huidigeIndex + 1,
         audio: vogel.bestand,
         juisteAntwoord: vogel.naam,
         gekozenAntwoord: gekozen,
-        gekozenAudio: gekozenVogel ? gekozenVogel.bestand : ''
+        gekozenAudio: gekozenVogel ? gekozenVogel.bestand : '',
+        isGoed: isGoed
       });
       huidigeIndex++;
 
@@ -295,7 +386,6 @@
         const resultaat = registreerAntwoord(vogel.naam, isGoed);
 
         if (!isGoed) {
-          // Fout in Leren of Herhalen -> achteraan de wachtrij terugzetten!
           wachtrij.push(huidige);
         }
 
@@ -319,9 +409,15 @@
       zetScherm('feedbackScherm');
       document.body.className = isGoed ? 'goed' : 'fout';
       document.getElementById('feedbackTitel').textContent = isGoed ? 'Goed beantwoord!' : 'Helaas, niet goed.';
-      document.getElementById('feedbackTekst').innerHTML = isGoed
-        ? `Dit was inderdaad de <strong>${vogel.naam}</strong>.`
-        : `Jouw antwoord: <strong>${gekozen}</strong><br>Juiste antwoord: <strong>${vogel.naam}</strong>`;
+      if (isGoed && isOverhoring && !exactGoed) {
+        document.getElementById('feedbackTekst').innerHTML =
+          `Goed gerekend! Jij typte: <strong>${gekozen}</strong><br>(Officieel: <strong>${vogel.naam}</strong>)`;
+      } else if (isGoed) {
+        document.getElementById('feedbackTekst').innerHTML = `Dit was inderdaad de <strong>${vogel.naam}</strong>.`;
+      } else {
+        document.getElementById('feedbackTekst').innerHTML =
+          `Jouw antwoord: <strong>${gekozen}</strong><br>Juiste antwoord: <strong>${vogel.naam}</strong>`;
+      }
       document.getElementById('feedbackImg').src = isGoed ? 'afbeeldingen/Goed.jpeg' : 'afbeeldingen/Fout1.png';
       document.getElementById('volgendeKnop').textContent = wachtrij.length === 0 ? 'Afronden →' : 'Volgende vraag →';
     }
@@ -371,18 +467,21 @@
       document.getElementById('overzichtTitel').textContent = `Antwoord ${overzichtIndex + 1} van ${antwoordenLog.length}`;
       document.getElementById('overzichtAudio').src = item.audio;
 
-      const isGoed = item.gekozenAntwoord === item.juisteAntwoord;
       const antwoordEl = document.getElementById('overzichtAntwoord');
-
-      if (isGoed) {
+      if (item.isGoed) {
         antwoordEl.innerHTML = `<p class="tekst-goed">✅ Juiste antwoord: ${item.juisteAntwoord}</p>`;
       } else {
-        antwoordEl.innerHTML = `
+        let html = `
           <p class="tekst-goed">✅ Juiste antwoord: ${item.juisteAntwoord}</p>
           <p class="tekst-fout">❌ Jouw antwoord: ${item.gekozenAntwoord}</p>
-          <p style="font-size: 0.9rem; margin-bottom: 4px;">Zo klinkt de ${item.gekozenAntwoord}:</p>
-          <audio controls src="${item.gekozenAudio}" style="max-width: 320px; width: 100%; margin: 4px 0 12px;"></audio>
         `;
+        if (item.gekozenAudio) {
+          html += `
+            <p style="font-size: 0.9rem; margin-bottom: 4px;">Zo klinkt de ${item.gekozenAntwoord}:</p>
+            <audio controls src="${item.gekozenAudio}" style="max-width: 320px; width: 100%; margin: 4px 0 12px;"></audio>
+          `;
+        }
+        antwoordEl.innerHTML = html;
       }
     }
 
@@ -398,6 +497,11 @@
       // Escape: altijd terug naar de homepagina
       if (event.code === 'Escape') {
         window.location.href = 'index.html';
+        return;
+      }
+
+      // Laat spatie en cijfers met rust als je in het typveld bezig bent
+      if (document.activeElement && document.activeElement.id === 'typAntwoord') {
         return;
       }
 

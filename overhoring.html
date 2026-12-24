@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#339933" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Overhoring – Vogelquiz</title>
+  <style>
+    body {
+      background-color: rgb(169, 222, 155);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .terug-link {
+      align-self: flex-start;
+      background: white;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 16px;
+    }
+    .kaart {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      box-sizing: border-box;
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.6rem;
+    }
+    p.uitleg {
+      color: #555;
+      font-size: 0.95rem;
+      margin: 0 0 20px 0;
+    }
+    .sectie-label {
+      font-weight: bold;
+      text-align: left;
+      margin: 16px 0 8px 0;
+      color: #222;
+    }
+    .keuze-rij {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .aantal-rij {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    button.keuze {
+      padding: 12px 10px;
+      border: 2px solid #cbd2d9;
+      border-radius: 10px;
+      background: #f4f7f5;
+      color: #222;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button.keuze small {
+      display: block;
+      font-weight: normal;
+      color: #555;
+      margin-top: 3px;
+      font-size: 0.8rem;
+    }
+    button.keuze.actief {
+      background: #339933;
+      color: white;
+      border-color: #297a29;
+    }
+    button.keuze.actief small {
+      color: #e6ffe6;
+    }
+    .start-knop {
+      width: 100%;
+      margin-top: 24px;
+      padding: 14px;
+      background: #339933;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .start-knop:hover:not(:disabled) {
+      background: #297a29;
+    }
+    .start-knop:disabled {
+      background: #8ab88a;
+      cursor: not-allowed;
+    }
+    #aantalBeschikbaar {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="terug-link">← Home</a>
+
+  <div class="kaart">
+    <h1>📝 Overhoring</h1>
+    <p class="uitleg">Test jezelf met willekeurige geluiden uit jouw voortgang.</p>
+
+    <div class="sectie-label">Moeilijkheidsgraad</div>
+    <div class="keuze-rij">
+      <button class="keuze actief" id="btnMakkelijk" onclick="kiesNiveau('makkelijk')">
+        Makkelijk
+        <small>Level 5–7 (goed gekend)</small>
+      </button>
+      <button class="keuze" id="btnMoeilijk" onclick="kiesNiveau('moeilijk')">
+        Moeilijk
+        <small>Level 2–4 (nog lastig)</small>
+      </button>
+    </div>
+
+    <div class="sectie-label">Aantal vragen</div>
+    <div class="aantal-rij">
+      <button class="keuze" data-aantal="10" onclick="kiesAantal(10)">10</button>
+      <button class="keuze actief" data-aantal="20" onclick="kiesAantal(20)">20</button>
+      <button class="keuze" data-aantal="30" onclick="kiesAantal(30)">30</button>
+    </div>
+
+    <div id="aantalBeschikbaar"></div>
+    <button class="start-knop" id="startBtn" onclick="startOverhoring()">Start overhoring →</button>
+  </div>
+
+  <script src="vogels.js"></script>
+  <script src="voortgang.js"></script>
+  <script>
+    let gekozenNiveau = 'makkelijk';
+    let gekozenAantal = 20;
+
+    function telBeschikbaar(niveau) {
+      const data = laadVoortgang();
+      const minLvl = niveau === 'makkelijk' ? 5 : 2;
+      const maxLvl = niveau === 'makkelijk' ? 7 : 4;
+      return ALLE_VOGELS.filter(v => {
+        const info = data[v.naam];
+        const lvl = info ? info.level : 0;
+        return lvl >= minLvl && lvl <= maxLvl;
+      }).length;
+    }
+
+    function updateInfo() {
+      const aantal = telBeschikbaar(gekozenNiveau);
+      const tekst = document.getElementById('aantalBeschikbaar');
+      const startBtn = document.getElementById('startBtn');
+
+      if (aantal === 0) {
+        tekst.textContent = 'Je hebt nog geen vogels op deze levels.';
+        startBtn.disabled = true;
+      } else {
+        const echtAantal = Math.min(gekozenAantal, aantal);
+        tekst.textContent = `${aantal} vogel(s) beschikbaar — je krijgt er ${echtAantal}.`;
+        startBtn.disabled = false;
+      }
+    }
+
+    function kiesNiveau(niveau) {
+      gekozenNiveau = niveau;
+      document.getElementById('btnMakkelijk').classList.toggle('actief', niveau === 'makkelijk');
+      document.getElementById('btnMoeilijk').classList.toggle('actief', niveau === 'moeilijk');
+      updateInfo();
+    }
+
+    function kiesAantal(aantal) {
+      gekozenAantal = aantal;
+      document.querySelectorAll('.aantal-rij button').forEach(btn => {
+        btn.classList.toggle('actief', Number(btn.dataset.aantal) === aantal);
+      });
+      updateInfo();
+    }
+
+    function startOverhoring() {
+      const modus = gekozenNiveau === 'makkelijk' ? 'overhoring_makkelijk' : 'overhoring_moeilijk';
+      location.href = `quiz.html?modus=${modus}&aantal=${gekozenAantal}`;
+    }
+
+    updateInfo();
+  </script>
+</body>
+</html>

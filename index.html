@@ -3,7 +3,7 @@
 <head>
   <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
   <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#339933" />
+  <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Vogelquiz broedvogels</title>
@@ -177,6 +177,7 @@ p {
 .sub-menu[open] summary::after {
   content: "▴";
 }
+
 /* Mobiele layout */
 @media (max-width: 600px) {
   body {
@@ -185,7 +186,7 @@ p {
 
   h1 {
     font-size: 1.4rem;
-    margin-top: 64px; /* ruimte voor de hamburgermenu-knop rechtsboven */
+    margin-top: 64px;
     line-height: 1.25;
   }
 
@@ -200,7 +201,7 @@ p {
   }
 
   .intro-image {
-    max-width: 260px; /* foto iets compacter op mobiel */
+    max-width: 260px;
   }
 
   .menu-knoppen {
@@ -233,7 +234,7 @@ p {
       <a href="statistieken.html">📊 Statistieken</a>
       <a href="ranglijst.html" class="knop">🏆 Ranglijst</a>
       <a href="oefen.html?modus=alle">📚 Alle vogels oefenen</a>
-
+      <a href="quiz.html?modus=alle">🐦 Vrije quiz</a>
 
       <details class="sub-menu">
         <summary>🎯 Sovon</summary>
@@ -260,8 +261,9 @@ p {
         <span id="tellerHerhalen" class="teller-badge">0</span>
       </button>
 
-      <button class="secundair" onclick="location.href='quiz.html?modus=alle'">
-        🐦 Vrije quiz
+      <button onclick="location.href='overhoring.html'">
+        <span>📝 Overhoring</span>
+        <span>→</span>
       </button>
     </div>
   </div>
@@ -271,6 +273,11 @@ p {
   <script>
     function toggleMenu() {
       document.getElementById('zijMenu').classList.toggle('open');
+    }
+
+    function toggleOverhoring() {
+      const el = document.getElementById('overhoringKeuze');
+      el.style.display = (el.style.display === 'flex') ? 'none' : 'flex';
     }
 
     window.addEventListener('click', function(event) {
@@ -292,14 +299,13 @@ p {
       document.getElementById('knopHerhalen').disabled = (teHerhalen === 0);
     }
 
-    // Direct bij laden updaten en daarna elke minuut
     updateTellers();
     setInterval(updateTellers, 60000);
   </script>
   <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
-</script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
 </body>
 </html>
