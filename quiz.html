@@ -88,8 +88,10 @@
     }
     .actie-knop:hover { background-color: #2a7a2a; }
     .feedback-img {
-      max-width: 280px;
-      width: 100%;
+      width: auto;
+      height: auto;
+      max-width: min(100%, 480px);
+      max-height: 45vh;
       border-radius: 12px;
       margin: 15px auto;
       display: block;
@@ -191,17 +193,19 @@
     const beschikbareVogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
 
     const LEVEL_TEKST = {
-      1: 'over 4 uur',
-      2: 'over 12 uur',
-      3: 'over 1 dag',
-      4: 'over 3 dagen',
-      5: 'over 1 week',
-      6: 'over 2 weken',
-      7: 'over 1 maand (Beheerst!)'
+      1: 'over 15 minuten',
+      2: 'over 4 uur',
+      3: 'over 12 uur',
+      4: 'over 1 dag',
+      5: 'over 3 dagen',
+      6: 'over 1 week',
+      7: 'over 2 weken',
+      8: 'over 1 maand (Beheerst!)'
     };
 
     let wachtrij = [];
     let antwoordenLog = [];
+    let alFoutGeweest = new Set();
     let huidigeIndex = 0;
     let totaalStart = 0;
     let score = 0;
@@ -261,8 +265,8 @@
         }
       } else if (isOverhoring) {
         const data = laadVoortgang();
-        const minLvl = modus === 'overhoring_makkelijk' ? 5 : 2;
-        const maxLvl = modus === 'overhoring_makkelijk' ? 7 : 4;
+        const minLvl = modus === 'overhoring_makkelijk' ? 6 : 2;
+        const maxLvl = modus === 'overhoring_makkelijk' ? 8 : 5;
         const gevraagdAantal = Math.max(1, Number(params.get('aantal')) || 20);
 
         const pool = ALLE_VOGELS.filter(v => {
@@ -284,6 +288,7 @@
 
       totaalStart = wachtrij.length;
       antwoordenLog = [];
+      alFoutGeweest = new Set();
       huidigeIndex = 0;
       score = 0;
       updateScore();
@@ -383,21 +388,32 @@
       const srsInfoEl = document.getElementById('srsInfo');
       if (isSRS) {
         const huidige = wachtrij.shift();
-        const resultaat = registreerAntwoord(vogel.naam, isGoed);
+        const wasAlFout = alFoutGeweest.has(vogel.naam);
 
         if (!isGoed) {
+          alFoutGeweest.add(vogel.naam);
           wachtrij.push(huidige);
         }
 
+        // Alleen registreren als de vogel deze ronde nog NIET fout was geweest
+        let resultaat;
+        if (!wasAlFout) {
+          resultaat = registreerAntwoord(vogel.naam, isGoed);
+        }
+
         srsInfoEl.classList.remove('hidden');
-        if (isGoed) {
+        if (isGoed && !wasAlFout) {
           srsInfoEl.textContent = `Level ${resultaat.level} — herhalen ${LEVEL_TEKST[resultaat.level]}`;
-        } else if (resultaat.level === 0 && modus === 'herhalen') {
+        } else if (isGoed && wasAlFout) {
+          srsInfoEl.textContent = 'Goed verbeterd! Level blijft op het lagere niveau staan.';
+        } else if (resultaat && resultaat.level === 0 && modus === 'herhalen') {
           srsInfoEl.textContent = '2× fout op Level 1 → teruggezet naar Leren (komt zo nog een keer)';
-        } else if (resultaat.level === 0) {
+        } else if (resultaat && resultaat.level === 0) {
           srsInfoEl.textContent = 'Komt later in deze ronde nog een keer terug!';
+        } else if (wasAlFout) {
+          srsInfoEl.textContent = 'Nog een keer fout — komt later in deze ronde nog terug!';
         } else {
-          srsInfoEl.textContent = `Level ${resultaat.level} — komt zo nog een keer terug!`;
+          srsInfoEl.textContent = `Fout — gezakt naar Level ${resultaat.level} (komt zo nog een keer terug!)`;
         }
       } else {
         wachtrij.shift();
@@ -418,7 +434,17 @@
         document.getElementById('feedbackTekst').innerHTML =
           `Jouw antwoord: <strong>${gekozen}</strong><br>Juiste antwoord: <strong>${vogel.naam}</strong>`;
       }
-      document.getElementById('feedbackImg').src = isGoed ? 'afbeeldingen/Goed.jpeg' : 'afbeeldingen/Fout1.png';
+      const feedbackImg = document.getElementById('feedbackImg');
+        if (isGoed) {
+          feedbackImg.onerror = () => {
+            feedbackImg.onerror = null; // voorkom oneindige loop als Goed.jpeg ooit mist
+            feedbackImg.src = 'afbeeldingen/Goed.jpeg';
+          };
+          feedbackImg.src = `Allevogels/fotos/${vogel.naam}.jpg`;
+        } else {
+          feedbackImg.onerror = null;
+          feedbackImg.src = 'afbeeldingen/Fout1.png';
+        }
       document.getElementById('volgendeKnop').textContent = wachtrij.length === 0 ? 'Afronden →' : 'Volgende vraag →';
     }
 
@@ -437,7 +463,7 @@
       if (modus === 'leren') {
         document.getElementById('eindTitel').textContent = 'Batch geleerd! 🎉';
         document.getElementById('eindScoreTekst').textContent = `Je hebt alle ${totaalStart} vogels goed beantwoord!`;
-        document.getElementById('eindBoodschap').textContent = 'Ze komen over 4 uur voor het eerst terug bij Herhalen.';
+        document.getElementById('eindBoodschap').textContent = 'Ze komen over 15 minuten voor het eerst terug bij Herhalen.';
         document.getElementById('opnieuwKnop').textContent = 'Volgende 10 leren';
       } else if (modus === 'herhalen') {
         document.getElementById('eindTitel').textContent = 'Herhaling klaar! 🎉';

@@ -154,8 +154,8 @@
 
     function telBeschikbaar(niveau) {
       const data = laadVoortgang();
-      const minLvl = niveau === 'makkelijk' ? 5 : 2;
-      const maxLvl = niveau === 'makkelijk' ? 7 : 4;
+      const minLvl = niveau === 'makkelijk' ? 6 : 2;
+      const maxLvl = niveau === 'makkelijk' ? 8 : 5;;
       return ALLE_VOGELS.filter(v => {
         const info = data[v.naam];
         const lvl = info ? info.level : 0;

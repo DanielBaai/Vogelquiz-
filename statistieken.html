@@ -178,7 +178,7 @@
       </div>
       <div class="tegel">
         <div class="getal" id="statBeheerst">0</div>
-        <div class="label">Beheerst (Lvl 7)</div>
+        <div class="label">Beheerst (Lvl 8)</div>
       </div>
       <div class="tegel">
         <div class="getal" id="statPercentage">0%</div>
@@ -206,13 +206,14 @@
   <script>
     const LEVEL_NAMEN = {
       0: 'Nieuw / Leren',
-      1: 'Level 1 (4 uur)',
-      2: 'Level 2 (12 uur)',
-      3: 'Level 3 (1 dag)',
-      4: 'Level 4 (3 dagen)',
-      5: 'Level 5 (1 week)',
-      6: 'Level 6 (2 weken)',
-      7: 'Level 7 (Beheerst)'
+      1: 'Level 1 (15 min)',
+      2: 'Level 2 (4 uur)',
+      3: 'Level 3 (12 uur)',
+      4: 'Level 4 (1 dag)',
+      5: 'Level 5 (3 dagen)',
+      6: 'Level 6 (1 week)',
+      7: 'Level 7 (2 weken)',
+      8: 'Level 8 (Beheerst)'
     };
 
     function renderStatistieken() {
@@ -229,7 +230,7 @@
       // Level-balkjes
       const balkenContainer = document.getElementById('levelBalken');
       balkenContainer.innerHTML = '';
-      for (let lvl = 0; lvl <= 7; lvl++) {
+      for (let lvl = 0; lvl <= 8; lvl++) {
         const aantal = stats.perLevel[lvl] || 0;
         const breedte = stats.totaalVogels > 0 ? Math.round((aantal / stats.totaalVogels) * 100) : 0;
         balkenContainer.innerHTML += `

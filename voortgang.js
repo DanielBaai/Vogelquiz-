@@ -2,29 +2,31 @@ const STORAGE_KEY = 'vogelquiz_voortgang_v1';
 const PUNTEN_KEY = 'vogelquiz_punten';
 const BEHEERST_KEY = 'vogelquiz_beheerst';
 
-// Snellere intervallen in milliseconden (Level 1 t/m 7)
+// Intervallen in milliseconden (Level 1 t/m 8)
 const INTERVALLEN = {
-  1: 4 * 60 * 60 * 1000,         // 4 uur
-  2: 12 * 60 * 60 * 1000,        // 12 uur
-  3: 1 * 24 * 60 * 60 * 1000,    // 1 dag
-  4: 3 * 24 * 60 * 60 * 1000,    // 3 dagen
-  5: 7 * 24 * 60 * 60 * 1000,    // 1 week
-  6: 14 * 24 * 60 * 60 * 1000,   // 2 weken
-  7: 30 * 24 * 60 * 60 * 1000    // 1 maand
+  1: 15 * 60 * 1000,             // 15 minuten
+  2: 4 * 60 * 60 * 1000,         // 4 uur
+  3: 12 * 60 * 60 * 1000,        // 12 uur
+  4: 1 * 24 * 60 * 60 * 1000,    // 1 dag
+  5: 3 * 24 * 60 * 60 * 1000,    // 3 dagen
+  6: 7 * 24 * 60 * 60 * 1000,    // 1 week
+  7: 14 * 24 * 60 * 60 * 1000,   // 2 weken
+  8: 30 * 24 * 60 * 60 * 1000    // 1 maand
 };
 
 // Punten per behaald level (pas aan naar smaak)
 const PUNTEN_PER_LEVEL = {
-  1: 5,
-  2: 10,
-  3: 15,
-  4: 25,
-  5: 40,
-  6: 60,
-  7: 100
+  1: 2,
+  2: 5,
+  3: 10,
+  4: 15,
+  5: 25,
+  6: 40,
+  7: 60,
+  8: 100
 };
 
-const MAX_LEVEL = 7;
+const MAX_LEVEL = 8;
 
 // Alle voortgang ophalen uit localStorage
 function laadVoortgang() {
@@ -45,7 +47,7 @@ function getTotaalPunten() {
   return Number(localStorage.getItem(PUNTEN_KEY) || 0);
 }
 
-// Tel hoeveel vogels in de opgeslagen voortgang op MAX_LEVEL (7) staan
+// Tel hoeveel vogels in de opgeslagen voortgang op MAX_LEVEL (8) staan
 function telBeheerst(data) {
   return Object.values(data).filter(info => info && info.level >= MAX_LEVEL).length;
 }
@@ -127,7 +129,7 @@ function getStatistieken(vogelsLijst) {
   const data = laadVoortgang();
   let totaalGoed = 0;
   let totaalFout = 0;
-  const perLevel = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+  const perLevel = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
 
   vogelsLijst.forEach(v => {
     const info = data[v.naam];
@@ -149,7 +151,7 @@ function getStatistieken(vogelsLijst) {
     totaalVogels: vogelsLijst.length,
     teLeren: getTeLeren(vogelsLijst).length,
     teHerhalen: getTeHerhalen(vogelsLijst).length,
-    beheerst: perLevel[7],
+    beheerst: perLevel[MAX_LEVEL],
     perLevel,
     totaalGoed,
     totaalFout,
