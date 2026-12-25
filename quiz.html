@@ -257,7 +257,7 @@
           return;
         }
       } else if (modus === 'herhalen') {
-        wachtrij = getTeHerhalen(ALLE_VOGELS).slice(0, 20);
+        wachtrij = shuffle(getTeHerhalen(ALLE_VOGELS).slice(0, 20));
         if (wachtrij.length === 0) {
           alert('Er staan momenteel geen vogels klaar om te herhalen!');
           window.location.href = 'index.html';
@@ -319,6 +319,9 @@
       const audio = document.getElementById('audioPlayer');
       audio.src = vogel.bestand;
       audio.load();
+      audio.play().catch(() => {
+        // Browsers blokkeren soms autoplay bij de allereerste vraag vóór een klik
+      });
 
       const container = document.getElementById('antwoordKnoppen');
       const typContainer = document.getElementById('typContainer');

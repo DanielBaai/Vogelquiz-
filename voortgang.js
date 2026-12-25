@@ -59,13 +59,19 @@ function getTeLeren(vogelsLijst) {
 }
 
 // Lijst met vogels die NU klaarstaan om te herhalen
+// Lijst met vogels die NU klaarstaan om te herhalen (langst wachtend eerst)
 function getTeHerhalen(vogelsLijst) {
   const data = laadVoortgang();
   const nu = Date.now();
-  return vogelsLijst.filter(v => {
-    const info = data[v.naam];
-    return info && info.level > 0 && nu >= info.volgende;
-  });
+  return vogelsLijst
+    .filter(v => {
+      const info = data[v.naam];
+      return info && info.level > 0 && nu >= info.volgende;
+    })
+    .sort((a, b) => {
+      const verschil = data[a.naam].volgende - data[b.naam].volgende;
+      return verschil !== 0 ? verschil : Math.random() - 0.5;
+    });
 }
 
 // Registreer een antwoord in de Leren- of Herhalen-modus
