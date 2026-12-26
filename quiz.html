@@ -710,7 +710,6 @@
     let rondeXP = 0;
     let vogelsGestegen = 0;
     let beheerstStart = 0;
-    beheerstStart = getStatistieken(ALLE_VOGELS).beheerst;
     let daglimietBereiktDezeRonde = false;
     let feedbackKlaar = true;
     let microPauzeTimer = null;
@@ -925,6 +924,7 @@
       hoogsteCombo = 0;
       rondeXP = 0;
       vogelsGestegen = 0;
+      beheerstStart = getStatistieken(ALLE_VOGELS).beheerst;
       daglimietBereiktDezeRonde = false;
       updateComboUI();
       updateScore();
