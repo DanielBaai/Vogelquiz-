@@ -8,112 +8,505 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Vogelquiz</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       background-color: rgb(169, 222, 155);
       font-family: Arial, sans-serif;
       margin: 0;
-      padding: 20px;
+      padding: 54px 16px max(30px, calc(24px + env(safe-area-inset-bottom)));
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      box-sizing: border-box;
-      transition: background-color 0.25s;
+      min-height: 100dvh;
+      transition: background-color 0.25s, color 0.25s;
+      overflow-x: hidden;
     }
     body.goed { background-color: rgb(149, 217, 217); }
-    body.fout { background-color: rgb(225, 99, 99); }
+    body.fout {
+      background-color: #c64b4b;
+      color: #fff6f6;
+    }
     body.overzicht { background-color: #f0f8ff; }
 
-    .score-display {
+    /* Top bar met alleen terugknop en score */
+    .top-bar {
       position: fixed;
-      top: 16px;
-      right: 16px;
-      font-size: 1rem;
-      font-weight: bold;
-      background: rgba(255,255,255,0.85);
-      padding: 8px 14px;
-      border-radius: 8px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      pointer-events: none;
+      z-index: 20;
     }
     .terug-link {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      background: rgba(255,255,255,0.85);
-      padding: 8px 14px;
-      border-radius: 8px;
+      pointer-events: auto;
+      background: rgba(255,255,255,0.86);
+      padding: 6px 12px;
+      border-radius: 10px;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.14);
       text-decoration: none;
       color: #222;
-      font-size: 0.95rem;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      font-size: 0.9rem;
+      font-weight: bold;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      transition: background-color 0.2s, color 0.2s;
     }
+    .terug-link:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+    .score-display {
+      pointer-events: auto;
+      font-size: 0.9rem;
+      font-weight: bold;
+      background: rgba(255,255,255,0.86);
+      color: #222;
+      padding: 6px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* Voortgangsbalk onderaan het scherm */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 8px 16px max(10px, env(safe-area-inset-bottom));
+      pointer-events: none;
+      z-index: 20;
+    }
+    .progress-wrap {
+      width: 100%;
+      max-width: 560px;
+      height: 7px;
+      margin: 0 auto;
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      transition: background-color 0.2s;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2d9a2d, #4fc312);
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s;
+    }
+    body.overzicht .bottom-bar { display: none; }
+
+    /* Rustige tinten voor het fout-scherm */
+    body.fout .terug-link,
+    body.fout .score-display {
+      background: rgba(70, 12, 12, 0.28);
+      color: #fff6f6;
+      border-bottom: 2px solid rgba(50, 8, 8, 0.28);
+      box-shadow: none;
+    }
+    body.fout .terug-link:hover {
+      background: rgba(70, 12, 12, 0.38);
+    }
+    body.fout .progress-wrap {
+      background: rgba(70, 12, 12, 0.3);
+    }
+    body.fout .progress-fill {
+      background: rgba(255, 240, 240, 0.78);
+    }
+    body.fout .srs-info {
+      color: rgba(255, 246, 246, 0.86);
+    }
+    body.fout .groei-wrap {
+      color: rgba(255, 246, 246, 0.84);
+    }
+    body.fout .groei-balk {
+      background: rgba(70, 12, 12, 0.32);
+    }
+    body.fout .groei-vulling {
+      background: rgba(255, 238, 238, 0.85);
+    }
+    body.fout .groei-vulling.gezakt {
+      background: #ffb3b3;
+    }
+    body.fout .mini-play {
+      background: rgba(70, 12, 12, 0.24);
+      color: #fff6f6;
+      border: none;
+      border-bottom: 2px solid rgba(50, 8, 8, 0.28);
+    }
+    body.fout .mini-play:hover {
+      background: rgba(70, 12, 12, 0.34);
+    }
+    body.fout .mini-play.speelt {
+      background: #fff3f3;
+      color: #7d1b1b;
+      border-bottom-color: rgba(70, 12, 12, 0.32);
+    }
+    body.fout .feedback-img {
+      box-shadow: 0 4px 16px rgba(45, 8, 8, 0.28);
+    }
+    body.fout kbd {
+      background: rgba(70, 12, 12, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: none;
+      color: #fff6f6;
+    }
+
+    /* Combo badge */
+    .combo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ff9600;
+      color: white;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      box-shadow: 0 3px 0 #cc7700;
+      animation: popIn 0.25s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Zwevende XP popup */
+    .xp-popup {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, 0);
+      font-size: 1.35rem;
+      font-weight: bold;
+      white-space: nowrap;
+      color: #2b8a00;
+      background: #fff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+      pointer-events: none;
+      z-index: 100;
+      animation: xpFloat 0.95s ease-out forwards;
+    }
+    @media (max-width: 480px) {
+      .xp-popup { font-size: 1.15rem; padding: 6px 14px; }
+    }
+    .xp-popup.bonus {
+      color: #cc6600;
+      border: 2px solid #ff9600;
+    }
+    @keyframes xpFloat {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, -10px) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -70px) scale(1); }
+    }
+
     .box {
       text-align: center;
       width: 100%;
-      max-width: 550px;
-      padding: 20px;
+      max-width: 560px;
+      padding: 8px 12px 10px;
     }
     .box-card {
       background: white;
-      padding: 30px;
-      border-radius: 15px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      color: #222;
+      padding: 24px 20px;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
     }
-    audio { margin: 20px 0; width: 100%; max-width: 400px; }
+
+    /* Custom ronde audiospeler */
+    .player-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 22px 0 26px;
+    }
+    .play-btn {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: none;
+      border-bottom: 6px solid #247324;
+      background: #339933;
+      color: white;
+      font-size: 2.4rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+      transition: transform 0.08s, border-bottom-width 0.08s, background-color 0.2s;
+      padding: 0;
+    }
+    .play-btn:hover { background: #2c8a2c; }
+    .play-btn:active {
+      transform: translateY(3px);
+      border-bottom-width: 3px;
+    }
+    .play-btn .ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 4px solid rgba(51, 153, 51, 0.5);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .play-btn.speelt .ring {
+      animation: pulseRing 1.25s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    .progress-ring {
+      position: absolute;
+      inset: -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 16px);
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 5;
+      stroke-linecap: round;
+    }
+    .progress-ring .ring-bg {
+      stroke: rgba(255, 255, 255, 0.45);
+    }
+    .progress-ring .ring-fill {
+      stroke: #ffffff;
+      transition: stroke-dashoffset 0.1s linear;
+    }
+    .play-hint {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #355035;
+    }
+
+    /* Antwoordknoppen met tactiele onderrand */
     .knop-container {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 15px;
+      gap: 14px;
       margin-top: 10px;
     }
     @media (max-width: 480px) { .knop-container { grid-template-columns: 1fr; } }
-    button {
-      padding: 1rem;
-      border: 2px solid #333;
-      border-radius: 10px;
+    button.antwoord-knop {
+      padding: 1rem 0.9rem;
+      border: 2px solid #96cdd0;
+      border-bottom: 4px solid #5ea5a8;
+      border-radius: 12px;
       cursor: pointer;
       font-size: 1rem;
-      background-color: rgb(165, 245, 248);
-      transition: background-color 0.2s;
+      font-weight: bold;
+      color: #1c2e2e;
+      background-color: #d9f8f9;
+      transition: background-color 0.15s, transform 0.06s, border-bottom-width 0.06s;
     }
-    button:hover { background-color: rgb(130, 230, 235); }
+    button.antwoord-knop:hover { background-color: #bff2f4; }
+    button.antwoord-knop:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    button.antwoord-knop.gekozen-goed {
+      background-color: #b8f5a6;
+      border-color: #339933;
+      border-bottom-color: #247324;
+    }
+    button.antwoord-knop.gekozen-fout {
+      background-color: #ffb8b8;
+      border-color: #d93838;
+      border-bottom-color: #a32222;
+      animation: shake 0.35s ease;
+    }
+    .shake {
+      animation: shake 0.35s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    /* Typveld */
+    #typAntwoord {
+      padding: 13px 14px;
+      font-size: 1rem;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 12px;
+      border: 2px solid #335533;
+      border-bottom: 4px solid #223b22;
+      background: white;
+    }
+
+    /* Actieknoppen */
     .actie-knop {
       background-color: #339933;
       color: white;
       border: none;
-      padding: 0.9rem 1.8rem;
-      font-size: 1.1rem;
-      margin: 8px;
+      border-bottom: 4px solid #226b22;
+      border-radius: 12px;
+      padding: 0.85rem 1.7rem;
+      font-size: 1.02rem;
+      font-weight: bold;
+      margin: 4px;
+      cursor: pointer;
+      transition: transform 0.06s, border-bottom-width 0.06s, background-color 0.15s;
     }
-    .actie-knop:hover { background-color: #2a7a2a; }
+    .actie-knop:hover:not(:disabled) { background-color: #2a852a; }
+    .actie-knop:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .actie-knop:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .actie-knop.fout-knop {
+      background-color: #7e1d1d;
+      border-bottom-color: #591111;
+    }
+    .actie-knop.fout-knop:hover:not(:disabled) { background-color: #6d1717; }
+
+    /* Feedbackscherm (rustige originele indeling) */
+    #feedbackTitel {
+      margin: 0 0 4px;
+      font-size: 1.55rem;
+    }
+    #feedbackTekst {
+      font-size: 1.08rem;
+      margin: 0 0 6px;
+      line-height: 1.35;
+    }
+    .srs-info {
+      font-size: 0.92rem;
+      color: rgba(0, 0, 0, 0.72);
+      margin: 0 0 10px;
+    }
     .feedback-img {
       width: auto;
       height: auto;
-      max-width: min(100%, 480px);
-      max-height: 45vh;
+      max-width: min(100%, 440px);
+      max-height: 46vh;
+      max-height: 46dvh;
+      object-fit: contain;
       border-radius: 12px;
-      margin: 15px auto;
+      margin: 8px auto 14px;
       display: block;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
-    .hidden { display: none; }
-    .tekst-goed { color: green; font-weight: bold; }
-    .tekst-fout { color: red; font-weight: bold; }
-    .srs-info {
-      font-size: 0.95rem;
-      background: rgba(255,255,255,0.75);
-      display: inline-block;
-      padding: 5px 12px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-    }
-    .toets-hint {
+
+    /* Rustige voortgangsbalk van de vogel onder de knop (zonder pil-achtergrond) */
+    .groei-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 12px auto 0;
       font-size: 0.85rem;
-      color: rgba(0, 0, 0, 0.65);
-      margin-top: 6px;
+      font-weight: bold;
+      color: rgba(0, 0, 0, 0.68);
     }
+    .groei-balk {
+      width: 84px;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .groei-vulling {
+      height: 100%;
+      background: #2f992f;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .groei-vulling.gezakt { background: #d94343; }
+
+    /* Audio vergelijken bij fout */
+    .vergelijk-rij {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 2px 0 8px;
+    }
+    .mini-play {
+      background: rgba(255,255,255,0.85);
+      border: none;
+      border-bottom: 2px solid rgba(0,0,0,0.2);
+      border-radius: 10px;
+      padding: 6px 13px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: #222;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, transform 0.06s;
+    }
+    .mini-play:active {
+      transform: translateY(1px);
+      border-bottom-width: 1px;
+    }
+    .mini-play.speelt {
+      background: #339933;
+      color: white;
+      border-bottom-color: #247324;
+    }
+
+    /* Eindscherm stat-tegels */
+    .eind-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0 14px;
+    }
+    @media (max-width: 440px) { .eind-stats { grid-template-columns: 1fr; } }
+    .eind-stat {
+      background: #f4f7f5;
+      border-radius: 12px;
+      padding: 12px 8px;
+      border-bottom: 3px solid #d5e0d7;
+    }
+    .eind-stat .waarde {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #2b7a2b;
+    }
+    .eind-stat .lbl {
+      font-size: 0.8rem;
+      color: #555;
+      margin-top: 2px;
+    }
+    .mijlpaal-box {
+      background: #fff8e6;
+      border: 2px solid #ffd27d;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      color: #6b4500;
+      margin-bottom: 16px;
+    }
+
     kbd {
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.8);
       border: 1px solid rgba(0, 0, 0, 0.25);
       border-radius: 4px;
       padding: 2px 6px;
@@ -121,46 +514,127 @@
       font-size: 0.8rem;
       box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
     }
+    .hidden { display: none !important; }
+    .tekst-goed { color: green; font-weight: bold; }
+    .tekst-fout { color: red; font-weight: bold; }
+    audio.overzicht-audio { margin: 16px 0; width: 100%; max-width: 400px; }
+    .nav-knop {
+      padding: 0.7rem 1.2rem;
+      border: 2px solid #333;
+      border-bottom: 3px solid #222;
+      border-radius: 10px;
+      background: #d9f8f9;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 0 4px;
+    }
     @media (max-width: 600px) {
-      .toets-hint, kbd, .knop-toets { display: none; }
+      body { padding: 52px 12px max(28px, calc(22px + env(safe-area-inset-bottom))); }
+      kbd { display: none; }
+      #feedbackTitel { font-size: 1.38rem; }
+      #feedbackTekst { font-size: 1rem; margin-bottom: 4px; }
+      .srs-info { font-size: 0.88rem; margin-bottom: 8px; }
+      .feedback-img {
+        max-height: 40vh;
+        max-height: 40dvh;
+        margin: 8px auto 12px;
+      }
+      .groei-wrap { margin-top: 10px; }
     }
   </style>
 </head>
 <body>
-  <a href="index.html" class="terug-link">← Home <kbd>Esc</kbd></a>
-  <div id="scoreDisplay" class="score-display">Score: 0 / 20</div>
+  <div class="top-bar">
+    <a href="index.html" class="terug-link">← Home <kbd>Esc</kbd></a>
+    <div id="scoreDisplay" class="score-display">0 / 20</div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="progress-wrap" aria-label="Voortgang">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Verborgen audio-elementen -->
+  <audio id="audioPlayer" preload="auto"></audio>
+  <audio id="vergelijkAudio" preload="none"></audio>
 
   <!-- Scherm 1: Vraag -->
   <div id="vraagScherm" class="box">
-    <h1 id="vraagTitel">Vraag 1</h1>
-    <p>Welke vogel is dit? Luister naar het geluid:</p>
-    <audio controls id="audioPlayer"></audio>
+    <div id="comboBadge" class="combo-badge hidden">🔥 3 op een rij</div>
+    <h1 id="vraagTitel" style="margin: 4px 0 6px;">Vraag 1</h1>
+    <p style="margin: 0; color: #2d472d;">Welke vogel hoor je?</p>
+
+    <div class="player-wrap">
+      <button id="playBtn" class="play-btn" type="button" onclick="toggleAudio()" aria-label="Speel geluid af">
+        <span class="ring"></span>
+        <svg class="progress-ring" viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="56" />
+          <circle class="ring-fill" id="audioRingFill" cx="60" cy="60" r="56" />
+        </svg>
+        <span id="playIcon">▶</span>
+      </button>
+      <div class="play-hint" id="playHint">Tik of druk op <kbd>Spatie</kbd> om opnieuw te luisteren</div>
+    </div>
+
     <div class="knop-container" id="antwoordKnoppen"></div>
 
     <!-- Invulveld voor Overhoring / Examen Level 8 -->
     <div id="typContainer" class="hidden" style="margin-top: 15px;">
-      <input type="text" id="typAntwoord" placeholder="Typ de vogelnaam..." autocomplete="off"
-        style="padding: 12px; font-size: 1rem; width: 100%; max-width: 320px; border-radius: 10px; border: 2px solid #333; box-sizing: border-box;" />
+      <input type="text" id="typAntwoord" placeholder="Typ de vogelnaam..." autocomplete="off" />
       <br>
       <button class="actie-knop" id="controleerTypBtn" style="margin-top: 12px;">Controleren</button>
     </div>
   </div>
 
-  <!-- Scherm 2: Feedback -->
-  <div id="feedbackScherm" class="box hidden">
+  <!-- Scherm 2: Feedback (volledig scherm) -->
+  <div id="feedbackScherm" class="box hidden" aria-live="polite">
     <h1 id="feedbackTitel"></h1>
-    <p id="feedbackTekst" style="font-size: 1.2rem;"></p>
-    <div id="srsInfo" class="srs-info hidden"></div>
+    <p id="feedbackTekst"></p>
+    <p id="srsInfo" class="srs-info hidden"></p>
+
+    <!-- Audio vergelijken bij fout -->
+    <div id="vergelijkRij" class="vergelijk-rij hidden">
+      <button class="mini-play" id="btnSpeelKeuze" type="button">▶ Jouw keuze</button>
+      <button class="mini-play" id="btnSpeelJuist" type="button">▶ Juiste vogel</button>
+    </div>
+
     <img id="feedbackImg" class="feedback-img" alt="Feedback afbeelding" />
     <button class="actie-knop" id="volgendeKnop" onclick="volgendeVraag()">Volgende vraag →</button>
-    <p class="toets-hint">(<kbd>Spatie</kbd> of <kbd>Enter</kbd>)</p>
+
+    <!-- Rustige voortgangsbalk van de vogel -->
+    <div id="groeiWrap" class="groei-wrap hidden">
+      <span id="groeiIcoon">🥚</span>
+      <div class="groei-balk">
+        <div id="groeiVulling" class="groei-vulling" style="width: 0%;"></div>
+      </div>
+      <span id="groeiTekst">Lvl 0/8</span>
+    </div>
   </div>
 
   <!-- Scherm 3: Eindscore -->
   <div id="eindScherm" class="box box-card hidden">
-    <h1 id="eindTitel">Je hebt de quiz voltooid!</h1>
-    <p id="eindScoreTekst" style="font-size: 1.3rem; font-weight: bold;"></p>
-    <p id="eindBoodschap"></p>
+    <h1 id="eindTitel" style="margin-top: 0;">Je hebt de quiz voltooid!</h1>
+    <p id="eindScoreTekst" style="font-size: 1.15rem; font-weight: bold; margin: 8px 0;"></p>
+    <p id="eindBoodschap" style="color: #444; margin-top: 0;"></p>
+
+    <div class="eind-stats">
+      <div class="eind-stat">
+        <div class="waarde" id="eindXP">+0 XP</div>
+        <div class="lbl">Verdiend deze ronde</div>
+      </div>
+      <div class="eind-stat">
+        <div class="waarde" id="eindCombo">0</div>
+        <div class="lbl">Hoogste combo</div>
+      </div>
+      <div class="eind-stat">
+        <div class="waarde" id="eindGestegen">0</div>
+        <div class="lbl" id="eindGestegenLbl">Gestegen in level</div>
+      </div>
+    </div>
+
+    <div class="mijlpaal-box" id="mijlpaalBox"></div>
+
     <button class="actie-knop" onclick="toonOverzicht()">Overzicht bekijken</button>
     <button class="actie-knop" id="opnieuwKnop" onclick="startNieuweQuiz()">Opnieuw spelen</button>
     <button class="actie-knop" onclick="location.href='index.html'">Terug naar home</button>
@@ -169,11 +643,11 @@
   <!-- Scherm 4: Overzicht -->
   <div id="overzichtScherm" class="box box-card hidden">
     <h2 id="overzichtTitel">Vraag 1</h2>
-    <audio controls id="overzichtAudio"></audio>
-    <div id="overzichtAntwoord" style="margin: 15px 0; font-size: 1.1rem;"></div>
+    <audio controls id="overzichtAudio" class="overzicht-audio"></audio>
+    <div id="overzichtAntwoord" style="margin: 15px 0; font-size: 1.05rem;"></div>
     <div>
-      <button onclick="veranderOverzicht(-1)">← Vorige</button>
-      <button onclick="veranderOverzicht(1)">Volgende →</button>
+      <button class="nav-knop" onclick="veranderOverzicht(-1)">← Vorige</button>
+      <button class="nav-knop" onclick="veranderOverzicht(1)">Volgende →</button>
     </div>
     <div style="margin-top: 20px;">
       <button class="actie-knop" onclick="location.href='index.html'">Terug naar home</button>
@@ -193,7 +667,7 @@
     });
 
     const params = new URLSearchParams(window.location.search);
-    const modus = params.get('modus') || 'alle'; // 'leren', 'herhalen', 'sovon', 'overhoring_makkelijk', 'overhoring_moeilijk', 'alle'
+    const modus = params.get('modus') || 'alle';
     const isSRS = (modus === 'leren' || modus === 'herhalen');
     const isOverhoring = (modus === 'overhoring_makkelijk' || modus === 'overhoring_moeilijk');
     const beschikbareVogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
@@ -209,6 +683,19 @@
       8: 'over 1 maand (Beheerst!)'
     };
 
+    const audioEl = document.getElementById('audioPlayer');
+    const vergelijkAudioEl = document.getElementById('vergelijkAudio');
+    const playBtn = document.getElementById('playBtn');
+    const playIcon = document.getElementById('playIcon');
+    const audioRingFill = document.getElementById('audioRingFill');
+    const ringOmtrek = 2 * Math.PI * 56;
+    audioRingFill.style.strokeDasharray = `${ringOmtrek}`;
+    audioRingFill.style.strokeDashoffset = `${ringOmtrek}`;
+
+    function resetAudioRing() {
+      audioRingFill.style.strokeDashoffset = `${ringOmtrek}`;
+    }
+
     let wachtrij = [];
     let antwoordenLog = [];
     let alFoutGeweest = new Set();
@@ -216,6 +703,17 @@
     let totaalStart = 0;
     let score = 0;
     let overzichtIndex = 0;
+
+    // Game feel state
+    let huidigeCombo = 0;
+    let hoogsteCombo = 0;
+    let rondeXP = 0;
+    let vogelsGestegen = 0;
+    let beheerstStart = 0;
+    beheerstStart = getStatistieken(ALLE_VOGELS).beheerst;
+    let daglimietBereiktDezeRonde = false;
+    let feedbackKlaar = true;
+    let microPauzeTimer = null;
 
     function shuffle(arr) {
       return [...arr].sort(() => Math.random() - 0.5);
@@ -257,11 +755,127 @@
       return false;
     }
 
+    function groeiIcoonVoorLevel(lvl) {
+      if (lvl <= 1) return '🥚';
+      if (lvl <= 3) return '🐣';
+      if (lvl <= 5) return '🐤';
+      if (lvl <= 7) return '🐦';
+      return '🦅';
+    }
+
+    function berekenOverhoringStreakBonus(combo) {
+      if (combo >= 10) return 8;
+      if (combo >= 8) return 6;
+      if (combo >= 5) return 4;
+      if (combo >= 3) return 2;
+      return 0;
+    }
+
+    function toonXPPopup(tekst, isBonus) {
+      const el = document.createElement('div');
+      el.className = 'xp-popup' + (isBonus ? ' bonus' : '');
+      el.textContent = tekst;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1000);
+    }
+
+    function updateComboUI() {
+      const badge = document.getElementById('comboBadge');
+      if (huidigeCombo >= 3) {
+        badge.textContent = `🔥 ${huidigeCombo} op een rij`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function registreerDagelijkseStreak() {
+      const vandaag = getLokaleDatum(0);
+      const gisteren = getLokaleDatum(-1);
+
+      const laatst = localStorage.getItem('vogelquiz_streak_datum');
+      let streak = Number(localStorage.getItem('vogelquiz_streak_aantal') || 0);
+
+      if (laatst === vandaag) {
+        return; // vandaag al geteld
+      } else if (laatst === gisteren) {
+        streak += 1;
+      } else {
+        streak = 1;
+      }
+      localStorage.setItem('vogelquiz_streak_datum', vandaag);
+      localStorage.setItem('vogelquiz_streak_aantal', String(streak));
+    }
+
+    // Audio UI events
+    audioEl.addEventListener('play', () => {
+      playBtn.classList.add('speelt');
+      playIcon.textContent = '⏸';
+    });
+    audioEl.addEventListener('pause', () => {
+      playBtn.classList.remove('speelt');
+      playIcon.textContent = '▶';
+    });
+    audioEl.addEventListener('ended', () => {
+      playBtn.classList.remove('speelt');
+      playIcon.textContent = '▶';
+      resetAudioRing();
+    });
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.duration) return;
+      const voortgang = audioEl.currentTime / audioEl.duration;
+      audioRingFill.style.strokeDashoffset = `${ringOmtrek * (1 - voortgang)}`;
+    });
+    audioEl.addEventListener('loadstart', resetAudioRing);
+
+    function toggleAudio() {
+      vergelijkAudioEl.pause();
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+      } else {
+        audioEl.pause();
+      }
+      playBtn.blur();
+    }
+
+    function speelVergelijk(src, btn) {
+      audioEl.pause();
+      document.querySelectorAll('.mini-play').forEach(b => b.classList.remove('speelt'));
+      if (!vergelijkAudioEl.paused && vergelijkAudioEl.dataset.src === src) {
+        vergelijkAudioEl.pause();
+        return;
+      }
+      vergelijkAudioEl.dataset.src = src;
+      vergelijkAudioEl.src = src;
+      vergelijkAudioEl.play().catch(() => {});
+      btn.classList.add('speelt');
+    }
+    vergelijkAudioEl.addEventListener('ended', () => {
+      document.querySelectorAll('.mini-play').forEach(b => b.classList.remove('speelt'));
+    });
+
     function zetScherm(naam) {
+      vergelijkAudioEl.pause();
       ['vraagScherm', 'feedbackScherm', 'eindScherm', 'overzichtScherm'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== naam);
       });
       document.body.className = '';
+    }
+
+    function updateProgressBar() {
+      const done = isSRS ? (totaalStart - wachtrij.length) : huidigeIndex;
+      const pct = totaalStart === 0 ? 0 : Math.min(100, Math.round((done / totaalStart) * 100));
+      document.getElementById('progressFill').style.width = `${pct}%`;
+    }
+
+    function updateScore() {
+      updateProgressBar();
+      if (isSRS) {
+        document.getElementById('scoreDisplay').textContent = `Nog ${wachtrij.length}`;
+      } else {
+        const percentage = huidigeIndex === 0 ? 0 : Math.round((score / huidigeIndex) * 100);
+        document.getElementById('scoreDisplay').textContent = `${score}/${huidigeIndex} (${percentage}%)`;
+      }
     }
 
     function startNieuweQuiz() {
@@ -307,17 +921,14 @@
       alFoutGeweest = new Set();
       huidigeIndex = 0;
       score = 0;
+      huidigeCombo = 0;
+      hoogsteCombo = 0;
+      rondeXP = 0;
+      vogelsGestegen = 0;
+      daglimietBereiktDezeRonde = false;
+      updateComboUI();
       updateScore();
       toonVraag();
-    }
-
-    function updateScore() {
-      if (isSRS) {
-        document.getElementById('scoreDisplay').textContent = `Nog ${wachtrij.length} te gaan`;
-      } else {
-        const percentage = huidigeIndex === 0 ? 0 : Math.round((score / huidigeIndex) * 100);
-        document.getElementById('scoreDisplay').textContent = `Score: ${score}/${huidigeIndex} (${percentage}%)`;
-      }
     }
 
     function toonVraag() {
@@ -329,18 +940,16 @@
         document.getElementById('vraagTitel').textContent = `Leren (${totaalStart - wachtrij.length + 1} / ${totaalStart})`;
       } else if (modus === 'herhalen') {
         document.getElementById('vraagTitel').textContent = typvraag
-          ? `Herhalen (${totaalStart - wachtrij.length + 1} / ${totaalStart}) — Examen Level 8!`
+          ? `Herhalen — Examen Level 8!`
           : `Herhalen (${totaalStart - wachtrij.length + 1} / ${totaalStart})`;
       } else {
         document.getElementById('vraagTitel').textContent = `Vraag ${huidigeIndex + 1} van ${totaalStart}`;
       }
 
-      const audio = document.getElementById('audioPlayer');
-      audio.src = vogel.bestand;
-      audio.load();
-      audio.play().catch(() => {});
+      audioEl.src = vogel.bestand;
+      audioEl.load();
+      audioEl.play().catch(() => {});
 
-      // Foto van deze vogel alvast in de achtergrond laden
       const preload = new Image();
       preload.src = `Allevogels/fotos/${vogel.naam}.jpg`;
 
@@ -351,14 +960,17 @@
         container.classList.add('hidden');
         typContainer.classList.remove('hidden');
         const input = document.getElementById('typAntwoord');
+        const btnTyp = document.getElementById('controleerTypBtn');
+        input.classList.remove('shake');
         input.value = '';
+        btnTyp.disabled = false;
         input.focus();
 
         const stuurIn = () => {
           const tekst = input.value.trim();
-          if (tekst) controleer(tekst, vogel);
+          if (tekst) controleer(tekst, vogel, null);
         };
-        document.getElementById('controleerTypBtn').onclick = stuurIn;
+        btnTyp.onclick = stuurIn;
         input.onkeydown = (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -385,20 +997,42 @@
         container.innerHTML = '';
         opties.forEach((optie, index) => {
           const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'antwoord-knop';
           btn.textContent = `${index + 1}. ${optie}`;
-          btn.onclick = () => controleer(optie, vogel);
+          btn.onclick = () => controleer(optie, vogel, btn);
           container.appendChild(btn);
         });
       }
     }
 
-    function controleer(gekozen, vogel) {
-      document.getElementById('audioPlayer').pause();
+    function controleer(gekozen, vogel, geklikteKnop) {
+      audioEl.pause();
+      document.querySelectorAll('#antwoordKnoppen button').forEach(b => b.disabled = true);
+      document.getElementById('controleerTypBtn').disabled = true;
+
       const wasTypvraag = moetTypen(vogel);
       const isGoed = wasTypvraag ? isBijnaGoed(gekozen, vogel.naam) : (gekozen === vogel.naam);
       const exactGoed = normaliseer(gekozen) === normaliseer(vogel.naam);
       if (isGoed) score++;
+
       const gekozenVogel = beschikbareVogels.find(v => normaliseer(v.naam) === normaliseer(gekozen));
+
+      // Korte visuele feedback op de geklikte knop / het invulveld
+      if (geklikteKnop) {
+        geklikteKnop.classList.add(isGoed ? 'gekozen-goed' : 'gekozen-fout');
+      } else if (!isGoed) {
+        document.getElementById('typAntwoord').classList.add('shake');
+      }
+
+      // Combo bijhouden
+      if (isGoed) {
+        huidigeCombo++;
+        if (huidigeCombo > hoogsteCombo) hoogsteCombo = huidigeCombo;
+      } else {
+        huidigeCombo = 0;
+      }
+      updateComboUI();
 
       antwoordenLog.push({
         vraagNummer: huidigeIndex + 1,
@@ -411,47 +1045,103 @@
       huidigeIndex++;
 
       const srsInfoEl = document.getElementById('srsInfo');
+      const groeiWrap = document.getElementById('groeiWrap');
+      const groeiVulling = document.getElementById('groeiVulling');
+      const groeiIcoon = document.getElementById('groeiIcoon');
+      const groeiTekst = document.getElementById('groeiTekst');
+
       if (isSRS) {
         const huidige = wachtrij.shift();
         const wasAlFout = alFoutGeweest.has(vogel.naam);
+        const voorInfo = laadVoortgang()[vogel.naam];
+        const oudLevel = voorInfo ? voorInfo.level : 0;
 
         if (!isGoed) {
           alFoutGeweest.add(vogel.naam);
           wachtrij.push(huidige);
         }
 
-        // Alleen registreren als de vogel deze ronde nog NIET fout was geweest
         let resultaat;
         if (!wasAlFout) {
           resultaat = registreerAntwoord(vogel.naam, isGoed);
+          if (isGoed) {
+            if (resultaat.level > oudLevel) {
+              vogelsGestegen++;
+            }
+            if (resultaat.verdiendePunten > 0) {
+              rondeXP += resultaat.verdiendePunten;
+              toonXPPopup(`+${resultaat.verdiendePunten} XP`, resultaat.level >= 7);
+            }
+          }
         }
+
+        const nieuwInfo = laadVoortgang()[vogel.naam];
+        const nieuwLevel = resultaat ? resultaat.level : (nieuwInfo ? nieuwInfo.level : 0);
+
+        groeiWrap.classList.remove('hidden');
+        groeiIcoon.textContent = groeiIcoonVoorLevel(nieuwLevel);
+        groeiTekst.textContent = `Lvl ${nieuwLevel}/8`;
+        groeiVulling.style.width = `${Math.round((nieuwLevel / 8) * 100)}%`;
+        groeiVulling.classList.toggle('gezakt', !isGoed && !wasAlFout);
 
         srsInfoEl.classList.remove('hidden');
         if (isGoed && !wasAlFout) {
-          srsInfoEl.textContent = `Level ${resultaat.level} — herhalen ${LEVEL_TEKST[resultaat.level]}`;
+          srsInfoEl.textContent = `Herhalen ${LEVEL_TEKST[resultaat.level]}`;
         } else if (isGoed && wasAlFout) {
-          const info = laadVoortgang()[vogel.naam];
-          const huidigLevel = info ? info.level : 0;
-          srsInfoEl.textContent = `Goed verbeterd! (level ${huidigLevel})`;
+          srsInfoEl.textContent = `Goed verbeterd!`;
         } else if (resultaat && resultaat.level === 0 && modus === 'herhalen') {
-          srsInfoEl.textContent = 'Helaas! Deze vogel gaat terug naar de leerstapel.';
+          srsInfoEl.textContent = 'Terug naar de leerstapel';
         } else if (resultaat && resultaat.level === 0) {
-          srsInfoEl.textContent = 'Jammer! Maar hij komt later in deze ronde nog een keer terug!';
+          srsInfoEl.textContent = 'Komt later deze ronde terug';
         } else if (wasAlFout) {
-          srsInfoEl.textContent = 'Nog een keer fout, zo nog maar eens proberen!';
+          srsInfoEl.textContent = 'Nog een keer fout, komt zo terug';
         } else {
-          srsInfoEl.textContent = `Fout :( gezakt naar Level ${resultaat.level} (komt zo nog een keer terug!)`;
+          srsInfoEl.textContent = `Gezakt naar Lvl ${resultaat.level}, komt zo terug`;
         }
       } else {
         wachtrij.shift();
         srsInfoEl.classList.add('hidden');
+        groeiWrap.classList.add('hidden');
+
+        if (isGoed) {
+          if (isOverhoring) {
+            const basis = modus === 'overhoring_moeilijk' ? 5 : 3;
+            const bonus = berekenOverhoringStreakBonus(huidigeCombo);
+            const gewenst = basis + bonus;
+            const res = registreerQuizPunten('overhoring', gewenst);
+            rondeXP += res.toegekend;
+            if (res.limietBereikt) daglimietBereiktDezeRonde = true;
+
+            if (res.toegekend > 0) {
+              let label = `+${res.toegekend} XP`;
+              if (res.toegekend < gewenst) {
+                label += ' (daglimiet)';
+              } else if (bonus > 0) {
+                label += ` (+${bonus} streak)`;
+              }
+              toonXPPopup(label, bonus > 0 && res.toegekend === gewenst);
+            } else {
+              toonXPPopup('Daglimiet XP bereikt', false);
+            }
+          } else {
+            const res = registreerQuizPunten('quiz', 1);
+            rondeXP += res.toegekend;
+            if (res.limietBereikt) daglimietBereiktDezeRonde = true;
+
+            if (res.toegekend > 0) {
+              toonXPPopup(`+${res.toegekend} XP`, false);
+            } else {
+              toonXPPopup('Daglimiet XP bereikt', false);
+            }
+          }
+        }
       }
 
       updateScore();
 
-      zetScherm('feedbackScherm');
-      document.body.className = isGoed ? 'goed' : 'fout';
+      // Feedbackscherm vullen
       document.getElementById('feedbackTitel').textContent = isGoed ? 'Goed beantwoord!' : 'Helaas, niet goed.';
+
       if (isGoed && wasTypvraag && !exactGoed) {
         document.getElementById('feedbackTekst').innerHTML =
           `Goed gerekend! Jij typte: <strong>${gekozen}</strong><br>(Officieel: <strong>${vogel.naam}</strong>)`;
@@ -462,10 +1152,32 @@
           `Jouw antwoord: <strong>${gekozen}</strong><br>Juiste antwoord: <strong>${vogel.naam}</strong>`;
       }
 
+      // Audio-vergelijking bij fout
+      const vergelijkRij = document.getElementById('vergelijkRij');
+      if (!isGoed) {
+        vergelijkRij.classList.remove('hidden');
+        const btnKeuze = document.getElementById('btnSpeelKeuze');
+        const btnJuist = document.getElementById('btnSpeelJuist');
+        btnKeuze.classList.remove('speelt');
+        btnJuist.classList.remove('speelt');
+
+        if (gekozenVogel && gekozenVogel.bestand) {
+          btnKeuze.classList.remove('hidden');
+          btnKeuze.textContent = `▶ ${gekozenVogel.naam}`;
+          btnKeuze.onclick = () => speelVergelijk(gekozenVogel.bestand, btnKeuze);
+        } else {
+          btnKeuze.classList.add('hidden');
+        }
+        btnJuist.textContent = `▶ ${vogel.naam}`;
+        btnJuist.onclick = () => speelVergelijk(vogel.bestand, btnJuist);
+      } else {
+        vergelijkRij.classList.add('hidden');
+      }
+
       const feedbackImg = document.getElementById('feedbackImg');
       if (isGoed) {
         feedbackImg.onerror = () => {
-          feedbackImg.onerror = null; // voorkom oneindige loop als Goed.jpg ooit mist
+          feedbackImg.onerror = null;
           feedbackImg.src = 'afbeeldingen/Goed.jpg';
         };
         feedbackImg.src = `Allevogels/fotos/${vogel.naam}.jpg`;
@@ -474,10 +1186,36 @@
         feedbackImg.src = 'afbeeldingen/Fout.jpg';
       }
 
-      document.getElementById('volgendeKnop').textContent = wachtrij.length === 0 ? 'Afronden →' : 'Volgende vraag →';
+      const volgendeKnop = document.getElementById('volgendeKnop');
+      volgendeKnop.textContent = wachtrij.length === 0 ? 'Afronden →' : 'Volgende vraag →';
+      volgendeKnop.classList.toggle('fout-knop', !isGoed);
+
+      const toonFeedback = () => {
+        zetScherm('feedbackScherm');
+        document.body.className = isGoed ? 'goed' : 'fout';
+      };
+
+      // Korte vertraging bij fout zodat de shake zichtbaar is + micro-pauze op Volgende
+      clearTimeout(microPauzeTimer);
+      if (isGoed) {
+        feedbackKlaar = true;
+        volgendeKnop.disabled = false;
+        toonFeedback();
+      } else {
+        feedbackKlaar = false;
+        volgendeKnop.disabled = true;
+        setTimeout(() => {
+          toonFeedback();
+          microPauzeTimer = setTimeout(() => {
+            feedbackKlaar = true;
+            volgendeKnop.disabled = false;
+          }, 500);
+        }, 220);
+      }
     }
 
     function volgendeVraag() {
+      if (!feedbackKlaar) return;
       if (wachtrij.length === 0) {
         toonEind();
       } else {
@@ -486,8 +1224,10 @@
     }
 
     function toonEind() {
+      registreerDagelijkseStreak();
       zetScherm('eindScherm');
       document.body.className = 'overzicht';
+      document.getElementById('progressFill').style.width = '100%';
 
       if (modus === 'leren') {
         document.getElementById('eindTitel').textContent = 'Batch geleerd! 🎉';
@@ -501,8 +1241,7 @@
         }
         document.getElementById('eindBoodschap').textContent = 'Ze komen over 15 minuten voor het eerst terug bij Herhalen.';
         document.getElementById('opnieuwKnop').textContent = 'Volgende 10 leren';
-      }
-       else if (modus === 'herhalen') {
+      } else if (modus === 'herhalen') {
         document.getElementById('eindTitel').textContent = 'Herhaling klaar! 🎉';
         document.getElementById('eindScoreTekst').textContent = `Alle ${totaalStart} herhalingen afgerond!`;
         document.getElementById('eindBoodschap').textContent = 'Goed bezig! Nu ken je al die geluiden nóg beter!';
@@ -513,8 +1252,48 @@
         let boodschap = 'Dat ging niet helemaal goed... Probeer het nog eens! 😊';
         if (score === totaalStart) boodschap = 'Geweldig gedaan! 🎉';
         else if (score >= totaalStart / 2) boodschap = 'Goed bezig! Nog een beetje oefenen 💪';
+        if (daglimietBereiktDezeRonde) {
+          boodschap += ' (Daglimiet voor ranglijst-XP bereikt.)';
+        }
         document.getElementById('eindBoodschap').textContent = boodschap;
         document.getElementById('opnieuwKnop').textContent = 'Opnieuw spelen';
+      }
+
+      document.getElementById('eindXP').textContent = `+${rondeXP} XP`;
+      document.getElementById('eindCombo').textContent = `🔥 ${hoogsteCombo}`;
+      if (isSRS) {
+        document.getElementById('eindGestegen').textContent = vogelsGestegen;
+        document.getElementById('eindGestegenLbl').textContent = 'Gestegen in level';
+      } else {
+        document.getElementById('eindGestegen').textContent = `${Math.round((score / totaalStart) * 100)}%`;
+        document.getElementById('eindGestegenLbl').textContent = 'Scorepercentage';
+      }
+
+      // Mijlpaal alleen tonen als er nieuwe soorten beheerst zijn
+      const stats = getStatistieken(ALLE_VOGELS);
+      const aantalNieuwBeheerst = stats.beheerst - beheerstStart;
+      const mijlpaalBox = document.getElementById('mijlpaalBox');
+
+      if (aantalNieuwBeheerst > 0) {
+        const doelen = [...new Set(
+          [10, 25, 50, 75, 100, 150]
+            .filter(d => d < stats.totaalVogels)
+            .concat(stats.totaalVogels)
+        )];
+        const gehaaldDoel = doelen.filter(d => d > beheerstStart && d <= stats.beheerst).pop();
+        const volgendDoel = doelen.find(d => d > stats.beheerst) || stats.totaalVogels;
+        const nogTeGaan = volgendDoel - stats.beheerst;
+
+        mijlpaalBox.classList.remove('hidden');
+        if (stats.beheerst >= stats.totaalVogels) {
+          mijlpaalBox.textContent = `🏆 Alle ${stats.totaalVogels} soorten beheerst! Ongelooflijk!`;
+        } else if (gehaaldDoel) {
+          mijlpaalBox.textContent = `🎉 Mijlpaal gehaald: ${gehaaldDoel} soorten beheerst! Volgende doel: ${volgendDoel} (nog ${nogTeGaan}).`;
+        } else {
+          mijlpaalBox.textContent = `🎯 +${aantalNieuwBeheerst} nieuw beheerst! Nog ${nogTeGaan} ${nogTeGaan === 1 ? 'soort' : 'soorten'} tot ${volgendDoel} (nu ${stats.beheerst}).`;
+        }
+      } else {
+        mijlpaalBox.classList.add('hidden');
       }
     }
 
@@ -581,12 +1360,7 @@
 
       if (event.code === 'Space') {
         event.preventDefault();
-        const audio = document.getElementById('audioPlayer');
-        if (audio.paused) {
-          audio.play();
-        } else {
-          audio.pause();
-        }
+        toggleAudio();
         return;
       }
 
@@ -594,14 +1368,10 @@
       if (index !== -1) {
         event.preventDefault();
         const knoppen = document.querySelectorAll('#antwoordKnoppen button');
-        if (knoppen[index]) {
+        if (knoppen[index] && !knoppen[index].disabled) {
           knoppen[index].click();
         }
       }
-    });
-
-    document.getElementById('audioPlayer').addEventListener('play', function() {
-      this.blur();
     });
 
     startNieuweQuiz();

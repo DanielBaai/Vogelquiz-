@@ -1,6 +1,12 @@
 const STORAGE_KEY = 'vogelquiz_voortgang_v1';
 const PUNTEN_KEY = 'vogelquiz_punten';
 const BEHEERST_KEY = 'vogelquiz_beheerst';
+const DAGXP_DATUM_KEY = 'vogelquiz_dagxp_datum';
+const DAGXP_OVERHORING_KEY = 'vogelquiz_dagxp_overhoring';
+const DAGXP_QUIZ_KEY = 'vogelquiz_dagxp_quiz';
+
+const DAGLIMIET_OVERHORING = 1000;
+const DAGLIMIET_QUIZ = 60;
 
 // Intervallen in milliseconden (Level 1 t/m 8)
 const INTERVALLEN = {
@@ -14,7 +20,7 @@ const INTERVALLEN = {
   8: 30 * 24 * 60 * 60 * 1000    // 1 maand
 };
 
-// Punten per behaald level (pas aan naar smaak)
+// Punten per behaald level
 const PUNTEN_PER_LEVEL = {
   1: 2,
   2: 5,
@@ -58,7 +64,6 @@ function getTeLeren(vogelsLijst) {
   return vogelsLijst.filter(v => !data[v.naam] || data[v.naam].level === 0);
 }
 
-// Lijst met vogels die NU klaarstaan om te herhalen
 // Lijst met vogels die NU klaarstaan om te herhalen (langst wachtend eerst)
 function getTeHerhalen(vogelsLijst) {
   const data = laadVoortgang();
@@ -90,15 +95,12 @@ function registreerAntwoord(vogelNaam, isGoed) {
     info.foutOpLvl1 = 0;
     info.level = Math.min(info.level + 1, MAX_LEVEL);
     info.volgende = nu + INTERVALLEN[info.level];
-
-    // Punten op basis van het nieuwe level toekennen
     verdiendePunten = PUNTEN_PER_LEVEL[info.level] || 0;
   } else {
     info.fout++;
     if (info.level === 1) {
       info.foutOpLvl1 = (info.foutOpLvl1 || 0) + 1;
       if (info.foutOpLvl1 >= 2) {
-        // 2x fout op level 1 -> terug naar het stapeltje 'Leren'!
         info.level = 0;
         info.volgende = 0;
         info.foutOpLvl1 = 0;
@@ -106,28 +108,92 @@ function registreerAntwoord(vogelNaam, isGoed) {
         info.volgende = nu + INTERVALLEN[1];
       }
     } else if (info.level > 1) {
-      // Zakt terug naar level 1
       info.level = 1;
       info.foutOpLvl1 = 0;
       info.volgende = nu + INTERVALLEN[1];
     }
-    // Als info.level === 0 (tijdens eerste keer leren): blijft op 0
   }
 
   slaVoortgangOp(data);
 
-  // Punten & aantal beheerst opslaan in localStorage
   const totaalPunten = getTotaalPunten() + verdiendePunten;
   const aantalBeheerst = telBeheerst(data);
   localStorage.setItem(PUNTEN_KEY, totaalPunten);
   localStorage.setItem(BEHEERST_KEY, aantalBeheerst);
 
-  // Direct naar Supabase sturen (als ranglijst.js op de pagina is geladen)
   if (typeof syncScoreNaarSupabase === 'function') {
     syncScoreNaarSupabase(totaalPunten, aantalBeheerst);
   }
 
-  return info;
+  return { ...info, verdiendePunten };
+}
+// Geeft de lokale datum als YYYY-MM-DD (houdt automatisch rekening met zomer-/wintertijd)
+function getLokaleDatum(offsetDagen = 0) {
+  const nu = new Date();
+  // Uur op 12:00 zetten voorkomt randgevallen rond de klokwissel 's nachts
+  const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + offsetDagen, 12);
+  const jaar = d.getFullYear();
+  const maand = String(d.getMonth() + 1).padStart(2, '0');
+  const dag = String(d.getDate()).padStart(2, '0');
+  return `${jaar}-${maand}-${dag}`;
+}
+
+// Dag-XP tellers resetten als het een nieuwe dag is
+function laadDagXP() {
+  const vandaag = getLokaleDatum(0);
+  if (localStorage.getItem(DAGXP_DATUM_KEY) !== vandaag) {
+    localStorage.setItem(DAGXP_DATUM_KEY, vandaag);
+    localStorage.setItem(DAGXP_OVERHORING_KEY, '0');
+    localStorage.setItem(DAGXP_QUIZ_KEY, '0');
+  }
+  return {
+    overhoring: Number(localStorage.getItem(DAGXP_OVERHORING_KEY) || 0),
+    quiz: Number(localStorage.getItem(DAGXP_QUIZ_KEY) || 0)
+  };
+}
+// Dag-XP tellers resetten als het een nieuwe dag is
+function laadDagXP() {
+  const vandaag = new Date().toISOString().slice(0, 10);
+  if (localStorage.getItem(DAGXP_DATUM_KEY) !== vandaag) {
+    localStorage.setItem(DAGXP_DATUM_KEY, vandaag);
+    localStorage.setItem(DAGXP_OVERHORING_KEY, '0');
+    localStorage.setItem(DAGXP_QUIZ_KEY, '0');
+  }
+  return {
+    overhoring: Number(localStorage.getItem(DAGXP_OVERHORING_KEY) || 0),
+    quiz: Number(localStorage.getItem(DAGXP_QUIZ_KEY) || 0)
+  };
+}
+
+// Punten toekennen voor Overhoring / Vrije quiz / Sovon met daglimiet
+function registreerQuizPunten(categorie, bedrag) {
+  if (bedrag <= 0) return { toegekend: 0, limietBereikt: false };
+
+  const dagXP = laadDagXP();
+  const isOverhoring = categorie === 'overhoring';
+  const key = isOverhoring ? DAGXP_OVERHORING_KEY : DAGXP_QUIZ_KEY;
+  const limiet = isOverhoring ? DAGLIMIET_OVERHORING : DAGLIMIET_QUIZ;
+  const gebruikt = isOverhoring ? dagXP.overhoring : dagXP.quiz;
+  const over = Math.max(0, limiet - gebruikt);
+  const toegekend = Math.min(bedrag, over);
+
+  if (toegekend > 0) {
+    localStorage.setItem(key, String(gebruikt + toegekend));
+    const totaalPunten = getTotaalPunten() + toegekend;
+    const aantalBeheerst = telBeheerst(laadVoortgang());
+    localStorage.setItem(PUNTEN_KEY, totaalPunten);
+    localStorage.setItem(BEHEERST_KEY, aantalBeheerst);
+
+    if (typeof syncScoreNaarSupabase === 'function') {
+      syncScoreNaarSupabase(totaalPunten, aantalBeheerst);
+    }
+  }
+
+  return {
+    toegekend,
+    limietBereikt: gebruikt + toegekend >= limiet,
+    overVandaag: Math.max(0, limiet - (gebruikt + toegekend))
+  };
 }
 
 // Statistieken ophalen voor een overzichtspagina

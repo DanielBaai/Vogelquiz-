@@ -15,7 +15,7 @@ body {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  align-items: center; 
+  align-items: center;
   font-family: Arial, sans-serif;
   min-height: 100vh;
   box-sizing: border-box;
@@ -30,7 +30,65 @@ h1 {
 p {
   text-align: center;
   margin-top: 0;
+  margin-bottom: 0.8rem;
   font-size: 1.1rem;
+}
+
+/* Statusbalk met streak en totaal XP */
+.status-balk {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.streak-badge,
+.xp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-decoration: none;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.streak-badge.actief {
+  background-color: #ff9600;
+  color: white;
+  box-shadow: 0 3px 0 #cc7700;
+}
+
+.streak-badge.gevaar {
+  background-color: #fff8eb;
+  color: #b85d00;
+  border: 2px solid #ff9600;
+  box-shadow: 0 3px 0 #e6b266;
+}
+
+.streak-badge.leeg {
+  background-color: rgba(255, 255, 255, 0.75);
+  color: #4a5d4a;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+}
+
+.xp-badge {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #247324;
+  box-shadow: 0 3px 0 rgba(36, 115, 36, 0.25);
+}
+
+.xp-badge:hover {
+  background-color: #ffffff;
+}
+
+.xp-badge:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(36, 115, 36, 0.25);
 }
 
 .container {
@@ -39,7 +97,7 @@ p {
   align-items: center;
   justify-content: center;
   gap: 3rem;
-  margin-top: 6vh;
+  margin-top: 5vh;
   max-width: 1100px;
   width: 100%;
 }
@@ -55,7 +113,7 @@ p {
 .menu-knoppen {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1.05rem;
 }
 
 .menu-knoppen button {
@@ -64,33 +122,45 @@ p {
   padding: 0.95rem 1.4rem;
   border: none;
   font-size: 1.05rem;
+  font-weight: bold;
   border-radius: 0.8em;
   cursor: pointer;
   width: 280px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  transition: background-color 0.2s, transform 0.1s;
+  box-shadow: 0 4px 0 #226b22;
+  transition: background-color 0.15s, transform 0.06s, box-shadow 0.06s;
 }
 
 .menu-knoppen button:hover:not(:disabled) {
-  background-color: #297a29;
-  transform: translateY(-1px);
+  background-color: #2c8a2c;
+}
+
+.menu-knoppen button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #226b22;
 }
 
 .menu-knoppen button:disabled {
   background-color: #7ea87e;
+  box-shadow: 0 4px 0 #618561;
   cursor: default;
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
 .menu-knoppen button.secundair {
   background-color: #2b7a78;
+  box-shadow: 0 4px 0 #1d5755;
   justify-content: center;
 }
 
-.menu-knoppen button.secundair:hover {
-  background-color: #21615f;
+.menu-knoppen button.secundair:hover:not(:disabled) {
+  background-color: #246866;
+}
+
+.menu-knoppen button.secundair:active:not(:disabled) {
+  box-shadow: 0 2px 0 #1d5755;
 }
 
 .teller-badge {
@@ -108,6 +178,7 @@ p {
   position: fixed;
   top: 20px;
   right: 20px;
+  z-index: 30;
 }
 
 .hamburger-knop {
@@ -117,6 +188,13 @@ p {
   font-size: 1.6rem;
   padding: 6px 12px;
   cursor: pointer;
+  box-shadow: 0 3px 0 #2f4f2f;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+
+.hamburger-knop:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2f4f2f;
 }
 
 .menu-inhoud {
@@ -193,7 +271,13 @@ p {
 
   p {
     font-size: 0.95rem;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
+  }
+
+  .streak-badge,
+  .xp-badge {
+    font-size: 0.85rem;
+    padding: 6px 12px;
   }
 
   .container {
@@ -248,6 +332,11 @@ p {
   <h1>Welkom bij de Nederlandse broedvogelgeluidenquiz!</h1>
   <p>De quiz waar iedereen op heeft gewacht.</p>
 
+  <div class="status-balk">
+    <div id="streakBadge" class="streak-badge leeg">🔥 0 dagen — start je streak!</div>
+    <a href="ranglijst.html" id="xpBadge" class="xp-badge" aria-label="Bekijk ranglijst">⭐ 0 XP</a>
+  </div>
+
   <div class="container">
     <img src="afbeeldingen/oeverpieper.jpg" alt="Afbeelding van een oeverpieper" class="intro-image" />
 
@@ -284,6 +373,33 @@ p {
       }
     });
 
+
+
+    function updateStatusBalk() {
+      const vandaag = getLokaleDatum(0);
+      const gisteren = getLokaleDatum(-1);
+      const laatst = localStorage.getItem('vogelquiz_streak_datum');
+      const aantal = Number(localStorage.getItem('vogelquiz_streak_aantal') || 0);
+      const badge = document.getElementById('streakBadge');
+
+      if (laatst === vandaag && aantal > 0) {
+        badge.className = 'streak-badge actief';
+        badge.textContent = `🔥 ${aantal} ${aantal === 1 ? 'dag' : 'dagen'} op een rij`;
+        badge.title = 'Vandaag al gespeeld!';
+      } else if (laatst === gisteren && aantal > 0) {
+        badge.className = 'streak-badge gevaar';
+        badge.textContent = `🔥 ${aantal} ${aantal === 1 ? 'dag' : 'dagen'} — speel vandaag!`;
+        badge.title = 'Rond vandaag een quiz af om je reeks te behouden.';
+      } else {
+        badge.className = 'streak-badge leeg';
+        badge.textContent = '🔥 0 dagen — start je streak!';
+        badge.title = 'Rond vandaag een quiz af om je streak te starten.';
+      }
+
+      const xp = getTotaalPunten();
+      document.getElementById('xpBadge').textContent = `⭐ ${xp.toLocaleString('nl-NL')} XP`;
+    }
+
     function updateTellers() {
       const teLeren = getTeLeren(ALLE_VOGELS).length;
       const teHerhalen = getTeHerhalen(ALLE_VOGELS).length;
@@ -293,10 +409,13 @@ p {
 
       document.getElementById('knopLeren').disabled = (teLeren === 0);
       document.getElementById('knopHerhalen').disabled = (teHerhalen === 0);
+
+      updateStatusBalk();
     }
 
     updateTellers();
     setInterval(updateTellers, 60000);
+    window.addEventListener('pageshow', updateTellers);
   </script>
   <script>
     if ('serviceWorker' in navigator) {
