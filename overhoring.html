@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.jpg" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
@@ -127,11 +127,11 @@
     <div class="keuze-rij">
       <button class="keuze actief" id="btnMakkelijk" onclick="kiesNiveau('makkelijk')">
         Makkelijk
-        <small>Level 5–7 (goed gekend)</small>
+        <small>Level 6–8 (goed gekend)</small>
       </button>
       <button class="keuze" id="btnMoeilijk" onclick="kiesNiveau('moeilijk')">
         Moeilijk
-        <small>Level 2–4 (nog lastig)</small>
+        <small>Level 2–5 (nog lastig)</small>
       </button>
     </div>
 
@@ -155,7 +155,7 @@
     function telBeschikbaar(niveau) {
       const data = laadVoortgang();
       const minLvl = niveau === 'makkelijk' ? 6 : 2;
-      const maxLvl = niveau === 'makkelijk' ? 8 : 5;;
+      const maxLvl = niveau === 'makkelijk' ? 8 : 5;
       return ALLE_VOGELS.filter(v => {
         const info = data[v.naam];
         const lvl = info ? info.level : 0;

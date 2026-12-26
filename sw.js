@@ -1,4 +1,4 @@
-const CACHE_NAAM = 'vogelquiz-v11';
+const CACHE_NAAM = 'vogelquiz-v12';
 
 const BASIS_BESTANDEN = [
   './',
@@ -11,10 +11,10 @@ const BASIS_BESTANDEN = [
   'vogels.js',
   'voortgang.js',
   'manifest.json',
-  'afbeeldingen/Vink.jpg',
-  'afbeeldingen/Roerdomp.JPG',
-  'afbeeldingen/Goed.jpeg',
-  'afbeeldingen/Fout1.png'
+  'afbeeldingen/Roerdomp.jpg',
+  'afbeeldingen/oeverpieper.jpg',
+  'afbeeldingen/Goed.jpg',
+  'afbeeldingen/Fout.jpg'
 ];
 
 // Installeren: basisbestanden opslaan in de cache

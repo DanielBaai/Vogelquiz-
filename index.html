@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <link rel="preload" as="image" href="afbeeldingen/oeverpieper.jpg" />
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.jpg" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
@@ -248,7 +249,7 @@ p {
   <p>De quiz waar iedereen op heeft gewacht.</p>
 
   <div class="container">
-    <img src="afbeeldingen/oeverpieper.jpg" alt="Afbeelding van een broedvogel" class="intro-image" />
+    <img src="afbeeldingen/oeverpieper.jpg" alt="Afbeelding van een oeverpieper" class="intro-image" />
 
     <div class="menu-knoppen">
       <button id="knopLeren" onclick="location.href='quiz.html?modus=leren'">
@@ -273,11 +274,6 @@ p {
   <script>
     function toggleMenu() {
       document.getElementById('zijMenu').classList.toggle('open');
-    }
-
-    function toggleOverhoring() {
-      const el = document.getElementById('overhoringKeuze');
-      el.style.display = (el.style.display === 'flex') ? 'none' : 'flex';
     }
 
     window.addEventListener('click', function(event) {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.jpg" />
     <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
@@ -107,7 +107,8 @@ kbd {
   <script>
     const params = new URLSearchParams(window.location.search);
     const modus = params.get('modus') === 'alle' ? 'alle' : 'sovon';
-    const vogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : ALLE_VOGELS;
+    const vogels = (modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : [...ALLE_VOGELS])
+      .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
 
     document.getElementById('titel').textContent =
       modus === 'sovon' ? `Sovon vogels oefenen (${vogels.length})` : `Alle vogels oefenen (${vogels.length})`;

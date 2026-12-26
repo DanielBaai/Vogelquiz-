@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.JPG" />
+  <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.jpg" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ranglijst – Vogelquiz</title>
+  <title>Ranglijst Vogelquiz</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; background: #f4f7f5; color: #1f2933; }
@@ -21,11 +21,10 @@
     th { font-size: 13px; color: #64748b; }
     .plek { width: 32px; font-weight: 700; }
     .terug { display: inline-block; margin-bottom: 10px; color: #2f855a; text-decoration: none; font-weight: 600; }
-    #melding { font-size: 13px; color: #2f855a; margin-top: 6px; }
   </style>
 </head>
 <body>
-  <a href="index.html" class="terug">← Terug naar start</a>
+  <a href="index.html" class="terug">← Home</a>
   <h1>🏆 Ranglijst</h1>
 
   <div class="kaart" id="naamKaart">
@@ -34,7 +33,6 @@
       <input type="text" id="spelerNaam" placeholder="Bijv. Daniel" maxlength="25" />
       <button id="opslaanBtn">Opslaan</button>
     </div>
-    <div id="melding"></div>
   </div>
 
   <div class="kaart">
@@ -60,7 +58,6 @@
   <script>
     const naamKaart = document.getElementById("naamKaart");
     const inputNaam = document.getElementById("spelerNaam");
-    const melding = document.getElementById("melding");
     const tbody = document.getElementById("ranglijstBody");
     const tabPunten = document.getElementById("tabPunten");
     const tabBeheerst = document.getElementById("tabBeheerst");
