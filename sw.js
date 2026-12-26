@@ -1,4 +1,4 @@
-const CACHE_NAAM = 'vogelquiz-v15';
+const CACHE_NAAM = 'vogelquiz-v16';
 
 const BASIS_BESTANDEN = [
   './',
@@ -17,10 +17,18 @@ const BASIS_BESTANDEN = [
   'afbeeldingen/Fout.jpg'
 ];
 
-// Installeren: basisbestanden opslaan in de cache
+// Installeren: basisbestanden vers ophalen (omzeilt oude HTTP-cache)
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAAM).then(cache => cache.addAll(BASIS_BESTANDEN))
+    caches.open(CACHE_NAAM).then(cache =>
+      Promise.all(
+        BASIS_BESTANDEN.map(url =>
+          cache.add(new Request(url, { cache: 'reload' })).catch(err => {
+            console.warn('Kon niet cachen:', url, err);
+          })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -35,9 +43,30 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Ophalen: eerst uit cache, anders van internet (maar sla Supabase & POST-verzoeken over!)
+// Ophalen: network-first voor HTML/JS/CSS, cache-first voor foto's & audio
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || event.request.url.includes('supabase.co')) {
+    return;
+  }
+
+  const url = new URL(event.request.url);
+  const isCode =
+    event.request.mode === 'navigate' ||
+    /\.(html|js|css)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+
+  if (isCode) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
+        .then(response => {
+          if (response && response.status === 200) {
+            const kopie = response.clone();
+            caches.open(CACHE_NAAM).then(cache => cache.put(event.request, kopie));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
     return;
   }
 
