@@ -396,8 +396,12 @@ p {
         badge.title = 'Rond vandaag een quiz af om je streak te starten.';
       }
 
-      const xp = getTotaalPunten();
-      document.getElementById('xpBadge').textContent = `⭐ ${xp.toLocaleString('nl-NL')} XP`;
+      const dagXP = localStorage.getItem('vogelquiz_dagxp_datum') === vandaag
+        ? Number(localStorage.getItem('vogelquiz_dagxp_aantal') || 0)
+        : 0;
+      const xpBadge = document.getElementById('xpBadge');
+      xpBadge.textContent = `⭐ ${dagXP.toLocaleString('nl-NL')} XP vandaag`;
+      xpBadge.title = `Totaal: ${getTotaalPunten().toLocaleString('nl-NL')} XP`;
     }
 
     function updateTellers() {

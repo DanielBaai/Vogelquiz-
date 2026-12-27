@@ -574,7 +574,6 @@
         </svg>
         <span id="playIcon">▶</span>
       </button>
-      <div class="play-hint" id="playHint">Tik of druk op <kbd>Spatie</kbd> om opnieuw te luisteren</div>
     </div>
 
     <div class="knop-container" id="antwoordKnoppen"></div>
@@ -804,6 +803,19 @@
       }
       localStorage.setItem('vogelquiz_streak_datum', vandaag);
       localStorage.setItem('vogelquiz_streak_aantal', String(streak));
+    }
+
+    function voegDagXPToe(aantal) {
+      if (aantal <= 0) return;
+      const vandaag = getLokaleDatum(0);
+      const opgeslagenDatum = localStorage.getItem('vogelquiz_dagxp_datum');
+      let totaalVandaag = opgeslagenDatum === vandaag
+        ? Number(localStorage.getItem('vogelquiz_dagxp_aantal') || 0)
+        : 0;
+
+      totaalVandaag += aantal;
+      localStorage.setItem('vogelquiz_dagxp_datum', vandaag);
+      localStorage.setItem('vogelquiz_dagxp_aantal', String(totaalVandaag));
     }
 
     // Audio UI events
@@ -1070,6 +1082,7 @@
             }
             if (resultaat.verdiendePunten > 0) {
               rondeXP += resultaat.verdiendePunten;
+              voegDagXPToe(resultaat.verdiendePunten);
               toonXPPopup(`+${resultaat.verdiendePunten} XP`, resultaat.level >= 7);
             }
           }
@@ -1110,6 +1123,7 @@
             const gewenst = basis + bonus;
             const res = registreerQuizPunten('overhoring', gewenst);
             rondeXP += res.toegekend;
+            voegDagXPToe(res.toegekend);
             if (res.limietBereikt) daglimietBereiktDezeRonde = true;
 
             if (res.toegekend > 0) {
@@ -1126,6 +1140,7 @@
           } else {
             const res = registreerQuizPunten('quiz', 1);
             rondeXP += res.toegekend;
+            voegDagXPToe(res.toegekend);
             if (res.limietBereikt) daglimietBereiktDezeRonde = true;
 
             if (res.toegekend > 0) {
