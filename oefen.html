@@ -2,12 +2,13 @@
 <html lang="nl">
 <head>
   <link rel="apple-touch-icon" href="afbeeldingen/Roerdomp.jpg" />
-    <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#339933" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#339933" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Vogelgeluiden oefenen</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       background-color: rgb(169, 222, 155);
       font-family: Arial, sans-serif;
@@ -34,15 +35,31 @@
       color: #222;
       box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     }
-    input[type="text"] {
+    .filters {
       width: 100%;
       max-width: 800px;
-      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+      margin: 15px 0 20px 0;
+      flex-wrap: wrap;
+    }
+    input[type="text"],
+    select {
+      padding: 12px 14px;
       font-size: 1rem;
       border-radius: 10px;
       border: 2px solid #2b7a78;
-      margin: 15px 0 20px 0;
-      box-sizing: border-box;
+      background: white;
+      color: #222;
+    }
+    input[type="text"] {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+    select {
+      flex: 0 0 auto;
+      cursor: pointer;
+      font-weight: bold;
     }
     .lijst {
       width: 100%;
@@ -62,36 +79,51 @@
     }
     .vogel-kaart h3 { margin: 0; font-size: 1.1rem; }
     audio { width: 100%; height: 36px; }
-    .toets-hint {
-  font-size: 0.85rem;
-  color: rgba(0, 0, 0, 0.65);
-  margin-top: 6px;
-}
 
-kbd {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-family: inherit;
-  font-size: 0.8rem;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
-}
+    /* Voortgangsbalk in dezelfde stijl als quiz.html */
+    .groei-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: rgba(0, 0, 0, 0.68);
+    }
+    .groei-balk {
+      flex: 1;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .groei-vulling {
+      height: 100%;
+      background: #2f992f;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .toets-hint {
+      font-size: 0.85rem;
+      color: rgba(0, 0, 0, 0.65);
+      margin-top: 6px;
+    }
+    kbd {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    }
     @media (max-width: 600px) {
-  .toets-hint, kbd, .knop-toets { display: none; }
-}
-@media (max-width: 600px) {
-  body {
-    padding: 14px;
-  }
-  .header h1 {
-    font-size: 1.25rem !important;
-  }
-  .terug-link {
-    font-size: 0.9rem;
-    padding: 6px 12px;
-  }
-}
+      .toets-hint, kbd, .knop-toets { display: none; }
+      body { padding: 14px; }
+      .header h1 { font-size: 1.25rem !important; }
+      .terug-link { font-size: 0.9rem; padding: 6px 12px; }
+      select { width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -100,41 +132,86 @@ kbd {
     <h1 id="titel" style="margin: 0; font-size: 1.6rem;">Vogelgeluiden oefenen</h1>
   </div>
 
-  <input type="text" id="zoekbalk" placeholder="Zoek een vogel (bijv. Merel, Tjiftjaf)..." />
+  <div class="filters">
+    <input type="text" id="zoekbalk" placeholder="Zoek een vogel (bijv. Merel, Tjiftjaf)..." />
+    <select id="sorteerSelect" aria-label="Sorteer vogels">
+      <option value="alfabet">Alfabet (A–Z)</option>
+      <option value="level_hoog">Level (hoog → laag)</option>
+      <option value="level_laag">Level (laag → hoog)</option>
+    </select>
+  </div>
+
   <div id="vogelLijst" class="lijst"></div>
 
   <script src="vogels.js"></script>
+  <script src="voortgang.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const modus = params.get('modus') === 'alle' ? 'alle' : 'sovon';
-    const vogels = (modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : [...ALLE_VOGELS])
-      .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+    const vogels = modus === 'sovon' ? ALLE_VOGELS.filter(v => v.sovon) : [...ALLE_VOGELS];
 
     document.getElementById('titel').textContent =
       modus === 'sovon' ? `Sovon vogels oefenen (${vogels.length})` : `Alle vogels oefenen (${vogels.length})`;
 
-    function render(filter = '') {
+    function groeiIcoonVoorLevel(lvl) {
+      if (lvl <= 1) return '🥚';
+      if (lvl <= 3) return '🐣';
+      if (lvl <= 5) return '🐤';
+      if (lvl <= 7) return '🐦';
+      return '🦅';
+    }
+
+    function render() {
+      const filter = document.getElementById('zoekbalk').value.trim().toLowerCase();
+      const sortering = document.getElementById('sorteerSelect').value;
+      const voortgang = laadVoortgang();
+
+      const getLevel = (naam) => (voortgang[naam] ? voortgang[naam].level : 0);
+
+      const gefilterd = vogels
+        .filter(v => v.naam.toLowerCase().includes(filter))
+        .sort((a, b) => {
+          if (sortering === 'level_hoog') {
+            return getLevel(b.naam) - getLevel(a.naam) || a.naam.localeCompare(b.naam, 'nl');
+          }
+          if (sortering === 'level_laag') {
+            return getLevel(a.naam) - getLevel(b.naam) || a.naam.localeCompare(b.naam, 'nl');
+          }
+          return a.naam.localeCompare(b.naam, 'nl');
+        });
+
       const container = document.getElementById('vogelLijst');
       container.innerHTML = '';
-      const gefilterd = vogels.filter(v => v.naam.toLowerCase().includes(filter.toLowerCase()));
 
       gefilterd.forEach(vogel => {
+        const lvl = getLevel(vogel.naam);
+        const pct = Math.round((lvl / 8) * 100);
         const kaart = document.createElement('div');
         kaart.className = 'vogel-kaart';
         kaart.innerHTML = `
           <h3>${vogel.naam}</h3>
           <audio controls preload="none" src="${vogel.bestand}"></audio>
+          <div class="groei-wrap">
+            <span>${groeiIcoonVoorLevel(lvl)}</span>
+            <div class="groei-balk">
+              <div class="groei-vulling" style="width: ${pct}%;"></div>
+            </div>
+            <span>Lvl ${lvl}/8</span>
+          </div>
         `;
         container.appendChild(kaart);
       });
     }
 
-    document.getElementById('zoekbalk').addEventListener('input', e => render(e.target.value));
+    document.getElementById('zoekbalk').addEventListener('input', render);
+    document.getElementById('sorteerSelect').addEventListener('change', render);
     document.addEventListener('keydown', function(event) {
-  if (event.code === 'Escape') {
-    window.location.href = 'index.html';
-  }
-});
+      if (event.code === 'Escape') {
+        window.location.href = 'index.html';
+      }
+    });
+    window.addEventListener('pageshow', render);
+
     render();
   </script>
 </body>
